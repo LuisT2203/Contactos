@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Contactos — Gestión de clientes y proveedores</title>
+    <link rel="stylesheet" th:href="@{/webjars/bootstrap/5.3.3/css/bootstrap.min.css}">
+    <link rel="stylesheet" th:href="@{/css/app.css}">
+</head>
+<body>
+<header class="site-header">
+    <div class="container-xl header-inner">
+        <a class="wordmark" th:href="@{/}">Contactos</a>
+        <span class="status-pill">Base en construcción</span>
+    </div>
+</header>
+
+<main class="container-xl">
+    <section class="hero">
+        <p class="eyebrow">AGENDA</p>
+        <h1>Las relaciones de tu negocio,<br>en orden.</h1>
+        <p class="lead">
+            Clientes y proveedores, sin hojas de cálculo. Documento único, contactos
+            verificados y una sesión que se mantiene hasta que decidas salir.
+        </p>
+        <div class="hero-actions">
+            <a class="btn btn-primary" href="#estado">Ver estado del proyecto</a>
+            <span class="hero-note">Login, CRUD y foto en las próximas tandas.</span>
+        </div>
+    </section>
+
+    <section id="estado" class="status-section" aria-labelledby="estado-title">
+        <div class="section-heading">
+            <p class="eyebrow">AVANCE</p>
+            <h2 id="estado-title">Lo que ya está definido</h2>
+        </div>
+        <div class="status-grid">
+            <article class="status-card">
+                <span class="status-number">01</span>
+                <h3>Documentación</h3>
+                <p>Alcance, modelo, reglas, decisiones, trabajo con IA y despliegue.</p>
+            </article>
+            <article class="status-card">
+                <span class="status-number">02</span>
+                <h3>Diseño</h3>
+                <p>Referencia editorial cálida generada con Stitch y adaptada a Thymeleaf.</p>
+            </article>
+            <article class="status-card">
+                <span class="status-number">03</span>
+                <h3>Próximo</h3>
+                <p>Modelo de dominio, esquema MySQL y login con JWT en cookie.</p>
+            </article>
+        </div>
+    </section>
+</main>
+
+<footer class="site-footer">
+    <div class="container-xl footer-inner">
+        <span>Contactos · Gestión de clientes y proveedores</span>
+        <span>Ejercicio técnico · 2026</span>
+    </div>
+</footer>
+</body>
+</html>

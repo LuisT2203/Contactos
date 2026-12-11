@@ -5,7 +5,7 @@
 - Proyecto: **Gestor de Contactos**, ejercicio técnico de 72 horas para una práctica/junior de desarrollo.
 - Objetivo: monolito web para gestionar clientes y proveedores, con reglas de negocio, seguridad y sesión persistente.
 - Stack: Java 21, Spring Boot 3.x, Maven, Thymeleaf, Spring Security, Spring Data JPA, MySQL 8 y H2 para tests.
-- Documentación: `docs/01` a `docs/06`, `docs/design/` y `README.md`.
+- Documentación: `docs/01` a `docs/07`, `docs/design/` y `README.md`.
 - El autor defenderá el código en una entrevista. **No agregues código que el autor no pueda explicar.**
 
 ## Reglas duras

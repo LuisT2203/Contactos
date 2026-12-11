@@ -16,6 +16,8 @@ El ejercicio pide un repositorio y un ZIP. Como extra, la misma versión se publ
 docker compose up -d db
 ```
 
+El compose publica MySQL en `localhost:3308` para no chocar con los MySQL locales que ya usan 3306 y 3307. El `CONTACTOS_DB_URL` de `.env` debe apuntar a ese puerto; si usás un MySQL propio, cambialo.
+
 O MySQL manual:
 
 ```sql
@@ -103,13 +105,13 @@ El objetivo es que `docker compose up -d` levante todo y el evaluador pueda entr
 | Variable | Ejemplo | Notas |
 |---|---|---|
 | `SPRING_PROFILES_ACTIVE` | `prod` | Perfil de producción |
-| `DB_URL` | `jdbc:mysql://contactos-db:3306/contactos?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=America/Lima&characterEncoding=UTF-8` | Host interno del servicio MySQL |
-| `DB_USER` | `contactos` | No usar root |
-| `DB_PASSWORD` | `<secreto>` | Gestor de secretos |
-| `JWT_SECRET` | `<base64 32 bytes>` | Generar y guardar; no reutilizar el de desarrollo |
-| `APP_UPLOAD_DIR` | `/app/uploads` | Volumen persistente |
-| `APP_COOKIE_SECURE` | `true` | HTTPS |
-| `APP_SEED_DEMO_DATA` | `true` | Solo demo; en producción real, `false` |
+| `CONTACTOS_DB_URL` | `jdbc:mysql://contactos-db:3306/contactos?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=America/Lima&characterEncoding=UTF-8` | Host interno del servicio MySQL |
+| `CONTACTOS_DB_USER` | `contactos` | No usar root |
+| `CONTACTOS_DB_PASSWORD` | `<secreto>` | Gestor de secretos |
+| `CONTACTOS_JWT_SECRET` | `<base64 32 bytes>` | Generar y guardar; no reutilizar el de desarrollo |
+| `CONTACTOS_UPLOAD_DIR` | `/app/uploads` | Volumen persistente |
+| `CONTACTOS_COOKIE_SECURE` | `true` | HTTPS |
+| `CONTACTOS_SEED_DEMO_DATA` | `true` | Solo demo; en producción real, `false` |
 | `SERVER_FORWARD_HEADERS_STRATEGY` | `framework` | TLS termina en el proxy; sin esto Spring cree que es HTTP |
 
 ### Proxy y cookies
@@ -124,7 +126,7 @@ Sin esto, el login puede fallar o las cookies no se envían.
 
 ### Demo
 
-- `APP_SEED_DEMO_DATA=true` para que haya 6 contactos ficticios si la base está vacía; incluye clientes con DNI y un proveedor con CE para mostrar el documento único por tipo.
+- `CONTACTOS_SEED_DEMO_DATA=true` para que haya 6 contactos ficticios si la base está vacía; incluye clientes con DNI y un proveedor con CE para mostrar el documento único por tipo.
 - `noindex` en el layout y/o cabecera `X-Robots-Tag: noindex`.
 - Banner de “Demo con datos ficticios”.
 - Credenciales demo en el README; cambiarlas si se quiere limitar el acceso.
@@ -177,4 +179,4 @@ Verificar que el ZIP no supere 100 MB y que `mvn test` funcione desde una copia 
 - **Uploads:** sin backup del volumen, se pierden las fotos.
 - **Demo pública:** cualquiera con las credenciales puede editar/archivar. Es aceptable con datos ficticios; si molesta, resetear o crear un usuario de solo lectura.
 - **Sin rate limiting:** el login público puede recibir fuerza bruta. Se documenta como mejora; si la demo se ataca, se puede poner el login detrás de un proxy con límite.
-- **Secretos:** rotar `JWT_SECRET` invalida todas las sesiones; es esperado. No reutilizar el secreto de desarrollo.
+- **Secretos:** rotar `CONTACTOS_JWT_SECRET` invalida todas las sesiones; es esperado. No reutilizar el secreto de desarrollo.

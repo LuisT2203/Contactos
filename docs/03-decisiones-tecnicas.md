@@ -218,7 +218,7 @@ Este documento registra las decisiones que afectan el diseño, las alternativas 
 
 **Contexto:** el ZIP y la demo deben arrancar con datos para probar, pero el enunciado exige foto en cada contacto.
 
-**Decisión:** seed de 6 contactos ficticios (3 clientes, 3 proveedores), con avatares generados al arrancar (iniciales + color) y fotos guardadas en el directorio de uploads. Corre solo si la base está vacía; se apaga con `APP_SEED_DEMO_DATA=false`; en tests está apagado.
+**Decisión:** seed de 6 contactos ficticios (3 clientes, 3 proveedores), con avatares generados al arrancar (iniciales + color) y fotos guardadas en el directorio de uploads. Corre solo si la base está vacía; se apaga con `CONTACTOS_SEED_DEMO_DATA=false`; en tests está apagado.
 
 **Consecuencias:** no se meten binarios en el repositorio, el seed respeta la regla de la foto y la demo se puede probar de entrada. Los datos son ficticios; no hay PII real.
 

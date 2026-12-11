@@ -78,7 +78,7 @@ Conclusión: JWT no revoca internamente. En Depósito ya se usó el patrón; en 
 
 ### 8. Seed de datos
 
-El autor pidió varios contactos ficticios, incluso para el ZIP, “aunque sea sin foto”. El agente corrigió: el enunciado exige foto en cada contacto; sembrar sin foto rompe la regla. Se generan avatares simples (iniciales + color) al arrancar, se guardan en uploads y el seed respeta la regla. El seed corre solo si la base está vacía y se apaga con `APP_SEED_DEMO_DATA=false`.
+El autor pidió varios contactos ficticios, incluso para el ZIP, “aunque sea sin foto”. El agente corrigió: el enunciado exige foto en cada contacto; sembrar sin foto rompe la regla. Se generan avatares simples (iniciales + color) al arrancar, se guardan en uploads y el seed respeta la regla. El seed corre solo si la base está vacía y se apaga con `CONTACTOS_SEED_DEMO_DATA=false`.
 
 ### 9. Documento único por tipo
 
@@ -107,6 +107,7 @@ El autor decidió no agregar dashboard ni CSV. El foco queda en CRUD, búsqueda,
 | Roles y registro público | Descartados; usuario semilla. |
 | DNI obligatorio | Reemplazado por documento con tipo (DNI/CE/pasaporte/documento único) a pedido del autor. |
 | Copiar el HTML de Stitch | Descartado; se reconstruye en Thymeleaf + Bootstrap + CSS propio. |
+| Variables `DB_*` genéricas | Se prefijaron con `CONTACTOS_` porque una `DB_PASSWORD` global del entorno pisaba el default. |
 
 ## Cómo se verifica
 
@@ -161,6 +162,7 @@ mvn -q -DskipTests package
 6. Un extra bien elegido (revocación, tests, seed) vale más que muchas pantallas.
 7. El documento único por tipo es más flexible que el DNI obligatorio y no complica la unicidad.
 8. Stitch sirve para explorar el diseño, no para copiar código: el HTML generado trae CDNs y markup que no se defiende.
+9. Las variables de entorno genéricas (`DB_PASSWORD`) pueden estar seteadas globalmente y pisar los defaults; prefijarlas con el nombre del proyecto evita sorpresas.
 
 ## Pendiente de completar durante la implementación
 

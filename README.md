@@ -4,7 +4,7 @@ Monolito web para que una pequeña empresa gestione sus clientes y proveedores, 
 
 **Demo:** pendiente de despliegue en `https://contactos.terandigital.com`.
 
-**Estado:** alcance, modelo, reglas y decisiones documentadas. Implementación en curso por tandas.
+**Estado:** Slice 0 (documentación), Slice 0.5 (diseño con Stitch) y Slice 1 (esqueleto Spring Boot + MySQL) completados. Próximo: modelo de dominio y esquema.
 
 ## Stack
 
@@ -77,6 +77,8 @@ Con Docker:
 docker compose up -d db
 ```
 
+El compose publica MySQL en `localhost:3308` para no chocar con los MySQL locales que ya usan 3306 y 3307. Si usás un MySQL propio, cambiá `CONTACTOS_DB_URL` en `.env`.
+
 O manualmente en MySQL:
 
 ```sql
@@ -94,11 +96,11 @@ cp .env.example .env
 
 Completar `.env`:
 
-- `DB_URL`, `DB_USER`, `DB_PASSWORD`
-- `JWT_SECRET`: base64 de al menos 32 bytes aleatorios.
-- `APP_UPLOAD_DIR`: carpeta de fotos.
-- `APP_COOKIE_SECURE`: `false` en HTTP local, `true` detrás de HTTPS.
-- `APP_SEED_DEMO_DATA`: `true` para sembrar contactos ficticios si la base está vacía.
+- `CONTACTOS_DB_URL`, `CONTACTOS_DB_USER`, `CONTACTOS_DB_PASSWORD`
+- `CONTACTOS_JWT_SECRET`: base64 de al menos 32 bytes aleatorios.
+- `CONTACTOS_UPLOAD_DIR`: carpeta de fotos.
+- `CONTACTOS_COOKIE_SECURE`: `false` en HTTP local, `true` detrás de HTTPS.
+- `CONTACTOS_SEED_DEMO_DATA`: `true` para sembrar contactos ficticios si la base está vacía.
 
 Generar un secreto en PowerShell:
 
@@ -182,4 +184,5 @@ Usé un agente de código (OpenCode) con instrucciones en `AGENTS.md`. El flujo 
 - [`docs/04-trabajo-con-ia.md`](docs/04-trabajo-con-ia.md)
 - [`docs/05-despliegue.md`](docs/05-despliegue.md)
 - [`docs/06-diseno-ui.md`](docs/06-diseno-ui.md)
+- [`docs/07-avance.md`](docs/07-avance.md)
 - [`AGENTS.md`](AGENTS.md)
