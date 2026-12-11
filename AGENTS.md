@@ -5,7 +5,7 @@
 - Proyecto: **Gestor de Contactos**, ejercicio técnico de 72 horas para una práctica/junior de desarrollo.
 - Objetivo: monolito web para gestionar clientes y proveedores, con reglas de negocio, seguridad y sesión persistente.
 - Stack: Java 21, Spring Boot 3.x, Maven, Thymeleaf, Spring Security, Spring Data JPA, MySQL 8 y H2 para tests.
-- Documentación: `docs/01` a `docs/05` y `README.md`.
+- Documentación: `docs/01` a `docs/06`, `docs/design/` y `README.md`.
 - El autor defenderá el código en una entrevista. **No agregues código que el autor no pueda explicar.**
 
 ## Reglas duras
@@ -34,7 +34,14 @@
 - `Persona` es la base; `Cliente` y `Proveedor` usan herencia `JOINED` con PK compartida.
 - Una persona es **cliente o proveedor**, no ambos.
 - `Cliente.preferencias` (500, opcional); `Proveedor.empresa` (120, opcional); `Proveedor.productos_servicios` (500, opcional).
-- DNI: exactamente 8 dígitos, `CHAR(8)`, único incluso si el contacto está archivado. No validar dígito verificador (fuera de alcance).
+- Documento: un solo documento por contacto, con `tipo_documento` + `numero_documento`.
+  - DNI: `^\d{8}$`.
+  - CE: `^[A-Z0-9]{9,12}$`.
+  - Pasaporte: `^[A-Z0-9]{6,12}$`.
+  - Documento único: `^[A-Z0-9]{4,20}$`.
+  - Normalizar: recortar, quitar espacios/guiones; DNI solo dígitos; no-DNI en mayúsculas.
+  - Único por `(tipo_documento, numero_documento)`, incluso archivado. El mismo número en tipos distintos se permite.
+  - No validar dígito verificador del DNI ni formato específico de CE/pasaporte (fuera de alcance).
 - Teléfonos: normalizar antes de validar y guardar solo dígitos.
   - Celular: `^9\d{8}$`.
   - Fijo nacional: 9 dígitos que empiezan con `0`.
@@ -45,10 +52,20 @@
 - Al menos un teléfono **o** un correo por contacto.
 - Correo: `@Email`, máximo 254, minúsculas, único por persona.
 - Foto: JPG/PNG, máximo 2 MB, mínimo 200×200, re-codificada a JPEG, nombre UUID, guardada fuera de `static/` y servida por un controller autenticado.
-- Borrado lógico: `archivado_en`; la lista por defecto excluye archivados; toggle “Ver archivados”; restaurar; un contacto archivado no se edita. El DNI sigue único.
-- Búsqueda: nombres, apellidos, DNI, teléfono y correo. Filtro por tipo. 10 por página. Orden por apellidos y nombres.
+- Borrado lógico: `archivado_en`; la lista por defecto excluye archivados; toggle “Ver archivados”; restaurar; un contacto archivado no se edita. El documento sigue ocupado.
+- Búsqueda: nombres, apellidos, número de documento, teléfono y correo. Filtro por tipo. 10 por página. Orden por apellidos y nombres.
 - `Usuario` es una entidad separada de `Persona`. Sin registro público; usuario semilla.
 - Revocación: `usuario.token_version` + claim `ver`; el filtro compara; “Cerrar todas las sesiones” incrementa la versión.
+
+## Diseño
+
+- Referencia visual: `docs/06-diseno-ui.md` y `docs/design/`.
+- Stitch es una referencia, no código. **No copiar el HTML generado**: suele traer Tailwind/CDN, fuentes externas y markup inaccesible.
+- Implementación: Thymeleaf + Bootstrap 5 (grid/forms) + CSS propio con tokens.
+- Fuentes Newsreader y Public Sans servidas localmente (`static/fonts/`); nada de Google Fonts en runtime.
+- Mantener la CSP cerrada: `style-src 'self'`, `script-src 'self'`, `font-src 'self'`, `img-src 'self' data:`.
+- Accesibilidad: labels visibles, foco visible, contraste AA, estados que no dependan solo del color y `prefers-reduced-motion`.
+- Responsive: la tabla se convierte en cards apiladas en mobile; el formulario se apila.
 
 ## Seguridad
 
@@ -59,7 +76,7 @@
 - `schema.sql` explícito + `ddl-auto=validate`. No usar `ddl-auto=update`.
 - Secretos por variables de entorno. `.env` ignorado por Git.
 - Uploads: validar contenido real con ImageIO, tamaño y dimensiones; re-codificar; nombre aleatorio; nunca usar el nombre original.
-- No loguear contraseñas, tokens, DNI completos ni correos completos.
+- No loguear contraseñas, tokens, números de documento completos ni correos completos.
 - Páginas protegidas por el filtro de Spring Security, no por `sec:authorize`. `sec:authorize` solo oculta UI.
 
 ## Flujo de trabajo

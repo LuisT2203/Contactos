@@ -19,10 +19,12 @@ Este documento registra las decisiones que afectan el diseño, las alternativas 
 | D11 | Foto re-codificada y servida autenticada | Aceptada |
 | D12 | Borrado lógico simple | Aceptada |
 | D13 | Usuario semilla, sin registro público | Aceptada |
-| D14 | 5 tests de integración | Aceptada |
+| D14 | 6 tests de integración | Aceptada |
 | D15 | Seed con avatares generados | Aceptada |
 | D16 | Demo en VPS como extra | Aceptada |
 | D17 | Sin dashboard ni CSV | Aceptada |
+| D18 | Documento único por tipo | Aceptada |
+| D19 | Diseño de referencia con Stitch, implementación propia | Aceptada |
 
 ## D01 — Monolito Spring Boot + Thymeleaf
 
@@ -181,7 +183,7 @@ Este documento registra las decisiones que afectan el diseño, las alternativas 
 
 **Decisión:** borrado lógico simple.
 
-**Consecuencias:** el DNI sigue único y un contacto archivado bloquea la creación de otro con el mismo DNI; el error sugiere restaurarlo. No hay purga desde la UI. El costo es un filtro extra en las consultas y un estado más que probar.
+**Consecuencias:** el documento sigue único y un contacto archivado bloquea la creación de otro con el mismo tipo + número; el error sugiere restaurarlo. No hay purga desde la UI. El costo es un filtro extra en las consultas y un estado más que probar.
 
 ## D13 — Usuario semilla, sin registro público
 
@@ -197,17 +199,18 @@ Este documento registra las decisiones que afectan el diseño, las alternativas 
 
 **Consecuencias:** menos superficie y menos código. Para agregar un usuario se ejecuta un INSERT con un hash BCrypt generado localmente; el README lo documenta. No hay roles: todos los usuarios autenticados tienen el mismo nivel.
 
-## D14 — 5 tests de integración
+## D14 — 6 tests de integración
 
 **Contexto:** el enunciado valora las pruebas y el autor tiene que poder explicarlas.
 
-**Decisión:** cinco tests de integración con MockMvc y H2:
+**Decisión:** seis tests de integración con MockMvc y H2:
 
-1. DNI duplicado.
-2. Teléfono inválido.
-3. Contacto sin medio de contacto.
-4. Acceso sin sesión.
-5. Token viejo tras “Cerrar todas las sesiones”.
+1. Documento duplicado (mismo tipo y número).
+2. Mismo número en tipos distintos (permitido).
+3. Teléfono inválido.
+4. Contacto sin medio de contacto.
+5. Acceso sin sesión.
+6. Token viejo tras “Cerrar todas las sesiones”.
 
 **Consecuencias:** cubren las reglas que más se evalúan sin una suite enorme. No se promete cobertura total; se documenta qué queda afuera.
 
@@ -235,6 +238,35 @@ Este documento registra las decisiones que afectan el diseño, las alternativas 
 
 **Consecuencias:** el esfuerzo se concentra en reglas, seguridad, tests y documentación. Si sobrara tiempo, la importación CSV sería la primera mejora por su relación con el problema original de las hojas de cálculo.
 
+## D18 — Documento único por tipo
+
+**Contexto:** el modelo inicial exigía DNI. El autor pidió admitir otro documento además del DNI para clientes extranjeros o con documentación distinta.
+
+**Alternativas:**
+
+- DNI obligatorio: simple, pero deja afuera a extranjeros.
+- DNI + documento adicional: dos campos y dos unicidades; rígido.
+- Varios documentos por contacto: tabla hija; más flexible, más UI y pruebas.
+- Un documento con tipo: `tipo_documento` + `numero_documento`, único por tipo.
+
+**Decisión:** un documento por contacto, con tipo: `DNI`, `CE`, `PASAPORTE`, `DOCUMENTO_UNICO`. Unicidad por `(tipo_documento, numero_documento)`.
+
+**Consecuencias:** el cliente peruano usa DNI y el extranjero CE/pasaporte/documento único. El mismo número puede existir en tipos distintos. La validación del DNI es exacta; CE/pasaporte/documento único usan longitud y alfabeto amplios. El seed incluye un contacto con CE para demostrar el caso. No se valida el dígito verificador del DNI ni el formato específico de cada país.
+
+## D19 — Diseño de referencia con Stitch, implementación propia
+
+**Contexto:** el autor pidió sumar Stitch como herramienta de diseño y documentarla.
+
+**Alternativas:**
+
+- Diseñar directo en CSS: más rápido, pero sin exploración visual.
+- Copiar el HTML generado por Stitch: trae Tailwind/CDN, fuentes externas y markup difícil de defender.
+- Usar Stitch como referencia y reconstruir en Thymeleaf: más trabajo, pero el código es propio y explicable.
+
+**Decisión:** generar 5 pantallas en Stitch (login, lista, detalle, formulario y archivados) con dirección editorial cálida; guardar screenshots en `docs/design/`; documentar prompts, decisiones y cambios en `docs/06-diseno-ui.md`; implementar en Thymeleaf + Bootstrap + CSS propio; fuentes Newsreader y Public Sans servidas localmente.
+
+**Consecuencias:** hay una referencia visual consistente y una narrativa real de uso de IA. El diseño no se copia: se adapta a la CSP, a la accesibilidad y a los componentes de Thymeleaf. El proyecto previo “Gestor de Contactos Empresarial” (azul/material) se revisó y se descartó porque no coincidía con el brief aprobado.
+
 ## Decisiones del programador y propuestas del agente
 
 | Tema | Quién lo propuso | Qué pasó |
@@ -246,8 +278,10 @@ Este documento registra las decisiones que afectan el diseño, las alternativas 
 | MySQL | Luis | Se aceptó; el agente agregó `schema.sql` + `validate` en lugar de `ddl-auto=update`. |
 | Thymeleaf | Luis | Se aceptó; el agente explicó cómo se protegen las vistas sin guards. |
 | Campos de subtipo | Luis | Se aceptaron los tres campos mínimos; el agente frenó el catálogo/ERP. |
-| Borrado lógico | Luis | El agente explicó el costo en la unicidad del DNI y propuso la versión simple; Luis la aprobó. |
-| Tests de integración | Luis | Se aceptaron 5 tests explicables. |
+| Documento único por tipo | Luis | El agente propuso un documento con tipo (DNI/CE/pasaporte/documento único) y unicidad por tipo; Luis lo aprobó. |
+| Borrado lógico | Luis | El agente explicó el costo en la unicidad del documento y propuso la versión simple; Luis la aprobó. |
+| Tests de integración | Luis | Se aceptaron 6 tests explicables. |
+| Diseño con Stitch | Luis | El agente propuso usarlo como referencia, no copiar el HTML, y documentarlo; Luis lo aprobó. |
 | Sin dashboard/CSV | Luis | Se aceptó cerrar el alcance; quedan como mejoras. |
 | Revocación de tokens | Luis | El agente mostró el precedente de Depósito y propuso `token_version` + botón; Luis lo aprobó. |
 | Seed de datos | Luis | Se aceptó; el agente corrigió “sin foto” por avatares generados para no romper la regla. |
@@ -267,6 +301,8 @@ Este documento registra las decisiones que afectan el diseño, las alternativas 
 | SHA-256 para contraseñas | Hash rápido; inseguro para credenciales. |
 | `SINGLE_TABLE` | Columnas nulas; `JOINED` se explica mejor con los subtipos. |
 | API REST para SPA | El enunciado pide monolito; no se necesita. |
+| DNI obligatorio | Dejaba afuera a extranjeros; se pasó a documento con tipo. |
+| Copiar el HTML de Stitch | Trae Tailwind/CDN, fuentes externas y markup difícil de defender; se reconstruye en Thymeleaf. |
 
 ## Riesgos conocidos y mitigaciones
 
@@ -279,7 +315,7 @@ Este documento registra las decisiones que afectan el diseño, las alternativas 
 | Uploads en disco local | Medio | Validación, re-código, volumen | S3/MinIO + backups |
 | Demo pública con CRUD | Medio | Datos ficticios, `noindex` | Reset programado o usuario de solo lectura |
 | Sin auditoría de cambios | Medio | Timestamps básicos | Tabla de auditoría |
-| Sin dígito verificador de DNI | Bajo | Formato + unicidad | Validación del checksum |
+| Sin validación específica de CE/pasaporte ni checksum de DNI | Bajo | Longitud/alfabeto + unicidad | Validación por país y checksum |
 | Sin purga de archivados | Bajo | Se conserva historial | Purga administrativa |
 | Sin backups automáticos | Alto en producción | Documentado | Dump programado + prueba de restore |
 
@@ -293,5 +329,5 @@ Este documento registra las decisiones que afectan el diseño, las alternativas 
 6. Roles y multi-empresa.
 7. Auditoría de cambios.
 8. Dashboard y exportación CSV.
-9. Validación del dígito verificador del DNI.
+9. Validación específica de CE/pasaporte y del dígito verificador del DNI.
 10. Purga administrativa de archivados.

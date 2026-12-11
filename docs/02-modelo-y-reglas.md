@@ -16,9 +16,10 @@ erDiagram
     PERSONA {
         bigint id PK
         varchar tipo
+        varchar tipo_documento
+        varchar numero_documento
         varchar nombres
         varchar apellidos
-        char dni UK
         varchar foto_path
         datetime creado_en
         datetime actualizado_en
@@ -88,13 +89,16 @@ erDiagram
 |---|---|---|
 | `id` | BIGINT | PK, autoincremental |
 | `tipo` | VARCHAR(20) | NOT NULL; discriminador `CLIENTE`/`PROVEEDOR` |
+| `tipo_documento` | VARCHAR(20) | NOT NULL; `DNI`, `CE`, `PASAPORTE`, `DOCUMENTO_UNICO` |
+| `numero_documento` | VARCHAR(20) | NOT NULL |
 | `nombres` | VARCHAR(100) | NOT NULL |
 | `apellidos` | VARCHAR(100) | NOT NULL |
-| `dni` | CHAR(8) | NOT NULL, UNIQUE |
 | `foto_path` | VARCHAR(255) | NOT NULL |
 | `creado_en` | DATETIME | NOT NULL |
 | `actualizado_en` | DATETIME | NOT NULL |
 | `archivado_en` | DATETIME | NULL; distinto de null = archivado |
+
+Índice único `(tipo_documento, numero_documento)`.
 
 ### `cliente`
 
@@ -136,14 +140,27 @@ erDiagram
 
 ## Reglas de negocio
 
-### R01 — DNI
+### R01 — Documento único
 
-- Exactamente 8 dígitos.
-- Se normaliza quitando espacios y puntos; no se aceptan letras.
-- Se guarda como `CHAR(8)` para no perder ceros a la izquierda (ejemplo: `01234567`).
-- Es único en toda la tabla `persona`, **incluidos los archivados**.
-- No se valida el dígito verificador; queda como mejora futura.
-- Si el DNI pertenece a un contacto archivado, el error sugiere restaurarlo en lugar de crear otro.
+- Cada contacto tiene **un** documento, compuesto por tipo + número.
+- Tipos y formatos:
+
+| Tipo | Formato | Ejemplo |
+|---|---|---|
+| DNI | 8 dígitos | `01234567` |
+| CE | 9–12 alfanumérico | `001234567` |
+| Pasaporte | 6–12 alfanumérico | `AB123456` |
+| Documento único | 4–20 alfanumérico | `DU123456` |
+
+- Normalización:
+  - Recortar espacios.
+  - DNI: quitar espacios y puntos; debe quedar solo en dígitos.
+  - CE, pasaporte y documento único: quitar espacios y guiones; convertir a mayúsculas.
+- Se guarda como `VARCHAR(20)` para no perder ceros a la izquierda.
+- La unicidad es por `(tipo_documento, numero_documento)`, **incluidos los archivados**.
+- El mismo número puede existir en tipos distintos: un DNI `12345678` y un CE `12345678` son documentos diferentes.
+- No se valida el dígito verificador del DNI ni un formato específico por país para CE/pasaporte; se valida tipo, longitud y alfabeto. Queda como mejora futura.
+- Si el documento pertenece a un contacto archivado, el error sugiere restaurarlo en lugar de crear otro.
 
 ### R02 — Nombres y apellidos
 
@@ -214,13 +231,14 @@ La implementación usa un `Set` de códigos de área y valida longitudes; el reg
 - Archivar no borra teléfonos, correos, foto ni subtipo.
 - Restaurar pone `archivado_en = null`.
 - Un contacto archivado no se edita; primero se restaura.
-- El DNI sigue ocupado por el contacto archivado.
+- El documento sigue ocupado por el contacto archivado.
 - No hay purga ni borrado definitivo desde la UI.
 
 ### R08 — Búsqueda y listado
 
-- Búsqueda insensible a mayúsculas y tildes por: nombres, apellidos, DNI, teléfono y correo.
-- Filtro opcional por tipo (`CLIENTE`/`PROVEEDOR`).
+- Búsqueda insensible a mayúsculas y tildes por: nombres, apellidos, número de documento, teléfono y correo.
+- El tipo de documento se muestra en la tabla y en el detalle; la búsqueda usa el número.
+- Filtro opcional por tipo de contacto (`CLIENTE`/`PROVEEDOR`).
 - Paginación de 10 por página.
 - Orden por apellidos y nombres.
 - La búsqueda usa `LIKE` con parámetros; nunca concatena SQL.
@@ -234,16 +252,19 @@ La implementación usa un `Set` de códigos de área y valida longitudes; el reg
 
 | Capa | Qué valida | Qué no valida |
 |---|---|---|
-| DTO | Formato, longitud, obligatoriedad, email, teléfono, al menos un medio | Unicidad en base, contenido real de la foto |
-| Servicio | DNI único (incluido archivado), duplicados dentro del contacto, al menos un medio, foto real, contacto archivado | Formato de campos simples (delegado al DTO) |
-| Base de datos | UNIQUE de DNI, UNIQUE de teléfono/correo por persona, FKs, NOT NULL | Reglas de formato y de al menos un medio |
+| DTO | Formato, longitud, obligatoriedad, email, teléfono, documento por tipo, al menos un medio | Unicidad en base, contenido real de la foto |
+| Servicio | Documento único (incluido archivado), duplicados dentro del contacto, al menos un medio, foto real, contacto archivado | Formato de campos simples (delegado al DTO) |
+| Base de datos | UNIQUE `(tipo_documento, numero_documento)`, UNIQUE de teléfono/correo por persona, FKs, NOT NULL | Reglas de formato y de al menos un medio |
 | Pantalla | `required`, `maxlength`, `accept`, mensajes inmediatos | Nada: es UX, no seguridad |
 
 ## Mensajes de error
 
 - “El DNI debe tener exactamente 8 dígitos.”
-- “Ya existe un contacto con ese DNI.”
-- “Ese DNI pertenece a un contacto archivado. Restauralo o usá otro.”
+- “El CE debe tener entre 9 y 12 caracteres alfanuméricos.”
+- “El pasaporte debe tener entre 6 y 12 caracteres alfanuméricos.”
+- “El documento único debe tener entre 4 y 20 caracteres alfanuméricos.”
+- “Ya existe un contacto con ese documento.”
+- “Ese documento pertenece a un contacto archivado. Restauralo o usá otro.”
 - “El celular debe tener 9 dígitos y empezar con 9.”
 - “El fijo de Lima debe tener el código 01 y 7 dígitos.”
 - “El fijo de provincia necesita el código de área (por ejemplo, 054).”
@@ -256,6 +277,8 @@ La implementación usa un `Set` de códigos de área y valida longitudes; el reg
 | Caso | Comportamiento |
 |---|---|
 | DNI `01234567` | Válido; se guarda con el cero inicial. |
+| Mismo número en DNI y CE | Permitido; son tipos distintos. |
+| Mismo número y mismo tipo | Rechazado por el índice único. |
 | Dos contactos con el mismo teléfono | Permitido; el teléfono no es único global. |
 | Dos contactos con el mismo correo | Permitido; la casilla puede ser compartida. |
 | Mismo teléfono repetido en un contacto | Rechazado por el índice único y el servicio. |
@@ -265,14 +288,15 @@ La implementación usa un `Set` de códigos de área y valida longitudes; el reg
 | `(01) 456-7890` | Se normaliza a `014567890`. |
 | Foto con extensión `.jpg` pero contenido PDF | Rechazada por `ImageIO`. |
 | Foto de 5000×5000 | Rechazada por dimensiones. |
-| Contacto archivado con DNI repetido | Rechazado; se sugiere restaurar. |
+| Contacto archivado con documento repetido | Rechazado; se sugiere restaurar. |
 | Editar un contacto archivado | Rechazado; primero se restaura. |
 
 ## Matriz de tests de integración
 
 | Test | Regla |
 |---|---|
-| `deberiaRechazarDniDuplicado` | R01 |
+| `deberiaRechazarDocumentoDuplicado` | R01 |
+| `deberiaPermitirMismoNumeroEnTiposDistintos` | R01 |
 | `deberiaRechazarTelefonoInvalido` | R03 |
 | `deberiaRechazarContactoSinMedioDeContacto` | R05 |
 | `deberiaRedirigirAlLoginSinSesion` | Seguridad de rutas |

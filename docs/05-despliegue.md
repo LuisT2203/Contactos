@@ -124,7 +124,7 @@ Sin esto, el login puede fallar o las cookies no se envían.
 
 ### Demo
 
-- `APP_SEED_DEMO_DATA=true` para que haya 6 contactos ficticios si la base está vacía.
+- `APP_SEED_DEMO_DATA=true` para que haya 6 contactos ficticios si la base está vacía; incluye clientes con DNI y un proveedor con CE para mostrar el documento único por tipo.
 - `noindex` en el layout y/o cabecera `X-Robots-Tag: noindex`.
 - Banner de “Demo con datos ficticios”.
 - Credenciales demo en el README; cambiarlas si se quiere limitar el acceso.

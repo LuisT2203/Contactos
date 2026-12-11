@@ -16,7 +16,7 @@ Decisiones iniciales del autor:
 
 - Modelar `Persona` con `Cliente` y `Proveedor` como subtipos.
 - CRUD de personas.
-- Reglas: DNI único, celular de 9 dígitos que empieza con 9, al menos un medio de contacto, uno o más teléfonos/correos.
+- Reglas: DNI único (luego generalizado a documento único por tipo), celular de 9 dígitos que empieza con 9, al menos un medio de contacto, uno o más teléfonos/correos.
 - JWT, BCrypt, MySQL, Thymeleaf.
 
 ### 2. Investigación del teléfono fijo
@@ -61,7 +61,7 @@ El autor quería aprender borrado lógico, pero no si era muy complejo. El agent
 
 - Una columna `archivado_en`; borrar = setear fecha; restaurar = null.
 - La lista normal excluye archivados; un toggle “Ver archivados” los muestra.
-- El DNI sigue único; un archivado bloquea la creación de otro con el mismo DNI y el error sugiere restaurar.
+- El documento sigue único; un archivado bloquea la creación de otro con el mismo tipo + número y el error sugiere restaurar.
 - No hace falta papelera separada ni purga.
 
 El autor eligió la versión simple.
@@ -80,9 +80,17 @@ Conclusión: JWT no revoca internamente. En Depósito ya se usó el patrón; en 
 
 El autor pidió varios contactos ficticios, incluso para el ZIP, “aunque sea sin foto”. El agente corrigió: el enunciado exige foto en cada contacto; sembrar sin foto rompe la regla. Se generan avatares simples (iniciales + color) al arrancar, se guardan en uploads y el seed respeta la regla. El seed corre solo si la base está vacía y se apaga con `APP_SEED_DEMO_DATA=false`.
 
-### 9. Cierre de alcance
+### 9. Documento único por tipo
 
-El autor decidió no agregar dashboard ni CSV. El foco queda en CRUD, búsqueda, filtros, paginación, subtipos, borrado lógico, 5 tests y demo. Las ideas descartadas quedan en “mejoras futuras”.
+El autor pidió admitir otro documento además del DNI. El agente propuso un solo documento por contacto con tipo (`DNI`, `CE`, `PASAPORTE`, `DOCUMENTO_UNICO`) y unicidad por `(tipo, número)`. Se descartaron DNI obligatorio, DNI + documento adicional y una tabla de múltiples documentos. El seed incluye un contacto con CE para demostrar el caso.
+
+### 10. Stitch como referencia de diseño
+
+El autor pidió usar Stitch por MCP. El agente autenticó el servidor, revisó un proyecto previo azul/material y lo descartó por no coincidir con el brief editorial cálido. Se creó un proyecto nuevo, se generaron 5 pantallas (login, lista, detalle, formulario y archivados) y se descargaron los screenshots a `docs/design/`. La implementación será Thymeleaf + Bootstrap + CSS propio; no se copia el HTML generado.
+
+### 11. Cierre de alcance
+
+El autor decidió no agregar dashboard ni CSV. El foco queda en CRUD, búsqueda, filtros, paginación, subtipos, documento único, borrado lógico, 6 tests y demo. Las ideas descartadas quedan en “mejoras futuras”.
 
 ## Qué propuso el agente y qué se corrigió o descartó
 
@@ -97,6 +105,8 @@ El autor decidió no agregar dashboard ni CSV. El foco queda en CRUD, búsqueda,
 | Papelera con purga | Simplificada a `archivado_en` + toggle. |
 | SHA-256 para contraseñas | Descartado; BCrypt 12. |
 | Roles y registro público | Descartados; usuario semilla. |
+| DNI obligatorio | Reemplazado por documento con tipo (DNI/CE/pasaporte/documento único) a pedido del autor. |
+| Copiar el HTML de Stitch | Descartado; se reconstruye en Thymeleaf + Bootstrap + CSS propio. |
 
 ## Cómo se verifica
 
@@ -113,14 +123,15 @@ mvn -q -DskipTests package
 - [ ] Acceso a `/contactos` sin sesión redirige al login.
 - [ ] Crear cliente con foto, teléfono y correo.
 - [ ] Crear proveedor con empresa y productos.
-- [ ] DNI duplicado rechazado.
+- [ ] Documento duplicado (mismo tipo y número) rechazado.
+- [ ] Mismo número en DNI y CE permitido.
 - [ ] Celular inválido rechazado.
 - [ ] Fijo de Lima de 7 dígitos normalizado.
 - [ ] Fijo de provincia sin área rechazado.
 - [ ] Contacto sin teléfono ni correo rechazado.
 - [ ] Foto PDF renombrada rechazada.
 - [ ] Foto de 3 MB rechazada.
-- [ ] Buscar por nombre, DNI, teléfono y correo.
+- [ ] Buscar por nombre, número de documento, teléfono y correo.
 - [ ] Filtrar por tipo y paginar.
 - [ ] Archivar, ver archivados, restaurar.
 - [ ] Editar un archivado bloqueado.
@@ -137,15 +148,19 @@ mvn -q -DskipTests package
 - “El borrado lógico no lo hice nunca; si no es complejo, lo hacemos.”
 - “¿En Registro, Tienda y Depósito implementamos revocación o lo hace JWT?”
 - “Para el ZIP, sembremos contactos ficticios; si no tienen foto, generemos avatares.”
+- “El cliente podría tener otro documento aparte de DNI; sería documento único.”
+- “Usá Stitch como referencia de diseño y documentá la herramienta.”
 
 ## Lecciones
 
 1. JWT no revoca por sí solo; la expiración no es lo mismo que logout.
 2. CORS no es una medida de seguridad; es una relajación del navegador.
-3. El borrado lógico choca con la unicidad del DNI; hay que decidir y documentar.
+3. El borrado lógico choca con la unicidad del documento; hay que decidir y documentar.
 4. BCrypt es lento a propósito; SHA-256 no sirve para contraseñas.
 5. En Thymeleaf, la protección de vistas es del servidor, no del template.
 6. Un extra bien elegido (revocación, tests, seed) vale más que muchas pantallas.
+7. El documento único por tipo es más flexible que el DNI obligatorio y no complica la unicidad.
+8. Stitch sirve para explorar el diseño, no para copiar código: el HTML generado trae CDNs y markup que no se defiende.
 
 ## Pendiente de completar durante la implementación
 
