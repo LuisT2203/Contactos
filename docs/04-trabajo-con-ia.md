@@ -1,0 +1,155 @@
+# 04 — Trabajo con IA
+
+## Herramienta y método
+
+- Agente: OpenCode con un agente de código, guiado por [`AGENTS.md`](../AGENTS.md).
+- Enfoque: definir alcance y reglas **antes** de escribir código; implementar en tandas pequeñas; revisar cada diff; ejecutar tests y build; verificar a mano los flujos críticos.
+- El autor no acepta código que no pueda explicar. Si una propuesta no se entiende, se frena, se discute y se simplifica.
+
+## Bitácora real
+
+### 1. Lectura del enunciado y alcance
+
+El enunciado pide un CRUD de contactos, reglas de negocio, sesión persistente, seguridad, monolito con base de datos, trabajo con agentes y Git. La evaluación prioriza criterio, no cantidad de código.
+
+Decisiones iniciales del autor:
+
+- Modelar `Persona` con `Cliente` y `Proveedor` como subtipos.
+- CRUD de personas.
+- Reglas: DNI único, celular de 9 dígitos que empieza con 9, al menos un medio de contacto, uno o más teléfonos/correos.
+- JWT, BCrypt, MySQL, Thymeleaf.
+
+### 2. Investigación del teléfono fijo
+
+El agente investigó el plan de numeración peruano y propuso:
+
+- Lima/Callao: 7 dígitos, código de área 1; nacional `01` + 7 = 9.
+- Provincias: 6 dígitos, código de área de 2 dígitos; nacional `0` + área + 6 = 9.
+- Abonados fijos urbanos y rurales: empiezan con 2–8; el 9 es celular.
+- Normalizar `+51`/`0051`, espacios, guiones y paréntesis.
+- Validar el código de área contra un `Set` oficial, no con un regex gigante.
+
+El autor revisó y aceptó. Queda documentado en `docs/02`.
+
+### 3. Corrección de JWT para Thymeleaf
+
+El autor conocía JWT en Angular: el frontend guarda el token y un interceptor lo manda en `Authorization: Bearer`. El agente explicó que en Thymeleaf no hay interceptor y el servidor no recibe `localStorage`; la solución natural es una cookie `HttpOnly` con el mismo JWT. El filtro valida firma, expiración y claims.
+
+Consecuencia: se agrega CSRF, porque la cookie viaja automáticamente. El autor aceptó y entendió el tradeoff.
+
+### 4. CORS: propuesta del autor, corrección del agente
+
+El autor propuso implementar CORS como parte de la seguridad. El agente explicó que CORS no protege: es un mecanismo del navegador para permitir orígenes cruzados. En un monolito mismo origen no aporta y un `allowedOrigins("*")` abre la API.
+
+Decisión: no se configura CORS; se documenta el porqué y qué se haría si existiera un frontend separado. Es un ejemplo de propuesta del autor que se descartó con argumento técnico.
+
+### 5. BCrypt vs SHA-256
+
+El autor preguntó por qué BCrypt strength 12 y no SHA-256. El agente explicó:
+
+- SHA-256 es rápido; un GPU prueba muchísimos hashes por segundo.
+- BCrypt es lento a propósito, con salt y costo configurable.
+- Strength 12 es el equilibrio; 10 es el default, 14 puede ser DoS sin rate limiting.
+- BCrypt trunca a 72 bytes; se valida ese máximo.
+- “BCrypt + SHA-256” solo tendría sentido como pre-hash para sortear el límite; no hace falta.
+
+El autor lo entendió y lo va a poder defender.
+
+### 6. Borrado lógico
+
+El autor quería aprender borrado lógico, pero no si era muy complejo. El agente explicó:
+
+- Una columna `archivado_en`; borrar = setear fecha; restaurar = null.
+- La lista normal excluye archivados; un toggle “Ver archivados” los muestra.
+- El DNI sigue único; un archivado bloquea la creación de otro con el mismo DNI y el error sugiere restaurar.
+- No hace falta papelera separada ni purga.
+
+El autor eligió la versión simple.
+
+### 7. Revocación de tokens
+
+El autor preguntó si la revocación se había implementado en los proyectos anteriores. El agente revisó el código:
+
+- Registro-Colegio: access + refresh, sin versión; logout borra `localStorage`.
+- Tienda: access + refresh, `isEnabled`, sin versión; logout borra `localStorage`.
+- Depósito: `token_version` + claim `ver`; el filtro y el refresh comparan; la versión sube al cambiar clave o desactivar.
+
+Conclusión: JWT no revoca internamente. En Depósito ya se usó el patrón; en Contactos se extiende con “Cerrar todas las sesiones”. El autor lo aprobó.
+
+### 8. Seed de datos
+
+El autor pidió varios contactos ficticios, incluso para el ZIP, “aunque sea sin foto”. El agente corrigió: el enunciado exige foto en cada contacto; sembrar sin foto rompe la regla. Se generan avatares simples (iniciales + color) al arrancar, se guardan en uploads y el seed respeta la regla. El seed corre solo si la base está vacía y se apaga con `APP_SEED_DEMO_DATA=false`.
+
+### 9. Cierre de alcance
+
+El autor decidió no agregar dashboard ni CSV. El foco queda en CRUD, búsqueda, filtros, paginación, subtipos, borrado lógico, 5 tests y demo. Las ideas descartadas quedan en “mejoras futuras”.
+
+## Qué propuso el agente y qué se corrigió o descartó
+
+| Propuesta | Resultado |
+|---|---|
+| JWT en `localStorage` | Descartada; se usa cookie `HttpOnly` por Thymeleaf. |
+| CORS | Descartado; no aplica en mismo origen. |
+| `ddl-auto=update` | Descartado; `schema.sql` + `validate`. |
+| Borrado físico | Descartado; el autor quiso aprender borrado lógico. |
+| Dashboard/CSV | Descartados por alcance. |
+| Seed sin foto | Corregido; avatares generados. |
+| Papelera con purga | Simplificada a `archivado_en` + toggle. |
+| SHA-256 para contraseñas | Descartado; BCrypt 12. |
+| Roles y registro público | Descartados; usuario semilla. |
+
+## Cómo se verifica
+
+### Automático
+
+```bash
+mvn test
+mvn -q -DskipTests package
+```
+
+### Manual
+
+- [ ] Login con credenciales demo.
+- [ ] Acceso a `/contactos` sin sesión redirige al login.
+- [ ] Crear cliente con foto, teléfono y correo.
+- [ ] Crear proveedor con empresa y productos.
+- [ ] DNI duplicado rechazado.
+- [ ] Celular inválido rechazado.
+- [ ] Fijo de Lima de 7 dígitos normalizado.
+- [ ] Fijo de provincia sin área rechazado.
+- [ ] Contacto sin teléfono ni correo rechazado.
+- [ ] Foto PDF renombrada rechazada.
+- [ ] Foto de 3 MB rechazada.
+- [ ] Buscar por nombre, DNI, teléfono y correo.
+- [ ] Filtrar por tipo y paginar.
+- [ ] Archivar, ver archivados, restaurar.
+- [ ] Editar un archivado bloqueado.
+- [ ] “Cerrar todas las sesiones” invalida el token anterior.
+- [ ] Logout vuelve al login.
+- [ ] 404 y 500 sin stack trace.
+
+## Prompts representativos
+
+- “Primero el enunciado: armemos alcance, reglas y decisiones antes de codear.”
+- “¿Por qué BCrypt strength 12 y no SHA-256?”
+- “En Angular el JWT va en el header; acá cómo funciona con Thymeleaf?”
+- “CORS no lo veo como protección; explicame si aplica.”
+- “El borrado lógico no lo hice nunca; si no es complejo, lo hacemos.”
+- “¿En Registro, Tienda y Depósito implementamos revocación o lo hace JWT?”
+- “Para el ZIP, sembremos contactos ficticios; si no tienen foto, generemos avatares.”
+
+## Lecciones
+
+1. JWT no revoca por sí solo; la expiración no es lo mismo que logout.
+2. CORS no es una medida de seguridad; es una relajación del navegador.
+3. El borrado lógico choca con la unicidad del DNI; hay que decidir y documentar.
+4. BCrypt es lento a propósito; SHA-256 no sirve para contraseñas.
+5. En Thymeleaf, la protección de vistas es del servidor, no del template.
+6. Un extra bien elegido (revocación, tests, seed) vale más que muchas pantallas.
+
+## Pendiente de completar durante la implementación
+
+- Resultados reales de los tests y del build.
+- Capturas o descripción de los flujos verificados.
+- Correcciones que aparezcan al implementar.
+- Enlaces al commit de cada tanda.

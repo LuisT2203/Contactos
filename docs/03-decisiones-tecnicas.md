@@ -1,0 +1,297 @@
+# 03 — Decisiones técnicas
+
+Este documento registra las decisiones que afectan el diseño, las alternativas que se descartaron y los riesgos que quedan. La idea es que cualquier persona —y el autor en la entrevista— pueda entender **por qué** el sistema es así, no solo **cómo** quedó.
+
+## Índice de decisiones
+
+| ID | Decisión | Estado |
+|---|---|---|
+| D01 | Monolito Spring Boot + Thymeleaf | Aceptada |
+| D02 | `Persona` + `Cliente`/`Proveedor` con herencia `JOINED` | Aceptada |
+| D03 | Una persona es cliente o proveedor, no ambos | Aceptada |
+| D04 | Campos propios de cada subtipo | Aceptada |
+| D05 | JWT en cookie `HttpOnly` | Aceptada |
+| D06 | CSRF con cookie y hidden input | Aceptada |
+| D07 | Revocación por `token_version` y “Cerrar todas las sesiones” | Aceptada |
+| D08 | BCrypt strength 12 | Aceptada |
+| D09 | MySQL + `schema.sql` + `ddl-auto=validate` | Aceptada |
+| D10 | Sin CORS | Aceptada |
+| D11 | Foto re-codificada y servida autenticada | Aceptada |
+| D12 | Borrado lógico simple | Aceptada |
+| D13 | Usuario semilla, sin registro público | Aceptada |
+| D14 | 5 tests de integración | Aceptada |
+| D15 | Seed con avatares generados | Aceptada |
+| D16 | Demo en VPS como extra | Aceptada |
+| D17 | Sin dashboard ni CSV | Aceptada |
+
+## D01 — Monolito Spring Boot + Thymeleaf
+
+**Contexto:** el enunciado pide “un solo proyecto que incluya pantallas y servidor, con una base de datos relacional”.
+
+**Alternativas:**
+
+- SPA Angular + API REST: más piezas, dos despliegues, CORS y guards que no protegen el servidor.
+- Monolito con Thymeleaf: un solo artefacto, render en servidor, seguridad en el filtro.
+
+**Decisión:** monolito Spring Boot + Thymeleaf.
+
+**Consecuencias:** menos infraestructura y menos superficie; la autenticación se resuelve en el servidor. El costo es una UI menos interactiva, aceptable para el alcance.
+
+## D02 — `Persona` + `Cliente`/`Proveedor` con herencia `JOINED`
+
+**Contexto:** clientes y proveedores comparten identidad y medios de contacto, pero tienen datos distintos.
+
+**Alternativas:**
+
+- Una sola tabla `persona` con `tipo` y columnas opcionales: simple, pero columnas nulas y datos mezclados.
+- `SINGLE_TABLE` con discriminador: simple y rápido, pero el mismo problema de columnas nulas.
+- `JOINED`: tabla base + tabla por subtipo, PK compartida.
+
+**Decisión:** `JOINED`.
+
+**Consecuencias:** el esquema queda normalizado y los datos de cada subtipo viven en su tabla. El costo es un JOIN al leer; con el volumen esperado no es relevante. Se documenta `SINGLE_TABLE` como alternativa válida si el volumen creciera.
+
+## D03 — Una persona es cliente o proveedor, no ambos
+
+**Contexto:** en la vida real una persona puede comprar y vender. El ejercicio no exige el doble rol.
+
+**Alternativas:**
+
+- Una persona, un rol: herencia simple.
+- Una persona, ambos roles: relación muchos-a-muchos con roles; los datos comerciales van en la relación, no en la subclase.
+
+**Decisión:** un rol por persona.
+
+**Consecuencias:** el modelo y el formulario son simples. Si el negocio necesitara ambos roles, habría que migrar a una relación con roles; se documenta como mejora futura, no se simula con un booleano.
+
+## D04 — Campos propios de cada subtipo
+
+**Contexto:** sin campos propios, `Cliente` y `Proveedor` serían subclases vacías y la herencia no tendría justificación.
+
+**Decisión:**
+
+- `Cliente.preferencias` (500, opcional): qué suele pedir, cómo prefiere el contacto, observaciones.
+- `Proveedor.empresa` (120, opcional): empresa o rubro.
+- `Proveedor.productos_servicios` (500, opcional): qué provee.
+
+**Consecuencias:** el caso de uso se siente real y la herencia se justifica. Se evita convertirlo en un CRM/ERP: no hay catálogo, stock, precios ni historial de ventas.
+
+## D05 — JWT en cookie `HttpOnly`
+
+**Contexto:** el autor conoce JWT de proyectos Angular, donde un interceptor agrega `Authorization: Bearer <token>`. En Thymeleaf no hay SPA ni interceptor: cada clic es una request completa del navegador.
+
+**Alternativas:**
+
+- JWT en `localStorage` + JavaScript que lo adjunte: obliga a reconstruir una SPA; el token es legible por XSS.
+- JWT en cookie `HttpOnly`: el navegador la envía sola; el filtro valida el mismo JWT.
+- Sesión de Spring Security: simple, pero el autor quería mantener JWT y poder explicarlo.
+
+**Decisión:** JWT en cookie `HttpOnly`, `Secure` en producción, `SameSite=Lax`, `Path=/`.
+
+**Consecuencias:** el token no es legible por JavaScript; se mitiga el robo por XSS. La cookie viaja automáticamente, así que aparece el riesgo de CSRF (D06). El JWT sigue siendo el mismo: cambia el sobre, no la validación.
+
+## D06 — CSRF con cookie y hidden input
+
+**Contexto:** una cookie de autenticación se envía automáticamente; un sitio malicioso podría disparar un POST con la sesión del usuario.
+
+**Decisión:** CSRF habilitado con `CookieCsrfTokenRepository` (cookie `HttpOnly`) y el hidden input que Thymeleaf agrega al usar `th:action`. `SameSite=Lax` como defensa adicional.
+
+**Consecuencias:** los formularios deben renderizarse con `th:action`; los POST sin token se rechazan. El token CSRF no es el token de autenticación y no se guarda en la sesión.
+
+## D07 — Revocación por `token_version` y “Cerrar todas las sesiones”
+
+**Contexto:** un JWT es stateless: no se puede revocar por sí solo. Si se roba, sigue válido hasta `exp`. En el proyecto anterior Depósito ya se usó `token_version` para invalidar tokens al cambiar claves o desactivar cuentas.
+
+**Alternativas:**
+
+- No revocar: solo `exp`. Simple, pero deja el riesgo.
+- Blacklist de `jti`: más estado y limpieza.
+- `token_version` por usuario: un entero; los tokens llevan `ver`; al incrementar, los anteriores dejan de validar.
+
+**Decisión:** `usuario.token_version` + claim `ver`; el filtro compara; “Cerrar todas las sesiones” incrementa la versión y borra la cookie actual.
+
+**Consecuencias:** se puede invalidar todo de una vez y el patrón es fácil de explicar. El costo es una consulta a la base por request para leer la versión; para este volumen es aceptable. No hay refresh token en este proyecto; el token de acceso dura 7 días con renovación deslizante.
+
+## D08 — BCrypt strength 12
+
+**Contexto:** las contraseñas nunca se guardan en texto plano ni con un hash rápido.
+
+**Alternativas:**
+
+- SHA-256: rápido; un GPU prueba miles de millones por segundo. No sirve para contraseñas.
+- BCrypt: lento a propósito, con salt por contraseña y costo configurable.
+- Argon2id: recomendado moderno, con costo de memoria; más dependencia y más que explicar.
+
+**Decisión:** BCrypt strength 12.
+
+**Consecuencias:** cada login cuesta del orden de 200–400 ms; el atacante paga ese costo por intento. 12 es el equilibrio para este proyecto; 10 es el default de Spring Security, 14 puede ser un vector de DoS sin rate limiting. BCrypt trunca a 72 bytes: se valida ese máximo. Se documenta Argon2id como mejora.
+
+## D09 — MySQL + `schema.sql` + `ddl-auto=validate`
+
+**Contexto:** el esquema debe ser reproducible y el evaluador debe poder crear la base siguiendo el README.
+
+**Alternativas:**
+
+- `ddl-auto=update`: cómodo, pero implícito y riesgoso.
+- Flyway/Liquibase: correcto para evolución, pero agrega una herramienta y un paso más para un esquema que no cambia durante el ejercicio.
+- `schema.sql` explícito + `validate`: el esquema se lee y se versiona con el código.
+
+**Decisión:** `schema.sql` + `data.sql` + `ddl-auto=validate`.
+
+**Consecuencias:** si una entidad y el SQL se desincronizan, la aplicación falla al arrancar; es deseable. Las migraciones versionadas quedan como mejora cuando el esquema evolucione.
+
+## D10 — Sin CORS
+
+**Contexto:** el autor propuso implementar CORS como parte de la seguridad. CORS no es una protección: es un mecanismo del navegador para permitir orígenes cruzados.
+
+**Alternativas:**
+
+- Configurar CORS permisivo: abre la API a otros orígenes; no protege.
+- Configurar CORS restrictivo para un `/api` que no existe: ruido.
+- No configurar CORS: el monolito es mismo origen.
+
+**Decisión:** no se configura CORS. Se documenta el porqué y qué se haría si existiera un frontend separado: allowlist explícita, credenciales y CSRF.
+
+**Consecuencias:** menos configuración y menos falsa sensación de seguridad. La seguridad real está en autenticación, CSRF, cookies, CSP, validación y uploads.
+
+## D11 — Foto re-codificada y servida autenticada
+
+**Contexto:** aceptar archivos subidos es una superficie de ataque: extensión falsa, MIME falso, payloads embebidos, path traversal, XSS por SVG.
+
+**Decisión:**
+
+- JPG/PNG, máximo 2 MB, mínimo 200×200, máximo 4000×4000.
+- Validar contenido real con `ImageIO.read`.
+- Re-codificar a JPEG con fondo blanco; se pierde el EXIF y se descartan payloads.
+- Nombre UUID; nunca el nombre original.
+- Guardar fuera de `static/`; servir por controller autenticado con `Content-Type` correcto y `X-Content-Type-Options: nosniff`.
+- Al reemplazar, borrar la anterior; al archivar, conservarla.
+
+**Consecuencias:** no se pueden subir SVG/HTML/PDF disfrazados. Se pierde la transparencia de PNG y el EXIF; es aceptable para fotos de contacto.
+
+## D12 — Borrado lógico simple
+
+**Contexto:** el autor quería aprender borrado lógico, pero sin convertir el ejercicio en una papelera compleja.
+
+**Alternativas:**
+
+- Borrado físico: simple; pierde historial.
+- Borrado lógico con papelera separada, purga y auditoría: más alcance.
+- Borrado lógico simple: `archivado_en`, toggle, restaurar.
+
+**Decisión:** borrado lógico simple.
+
+**Consecuencias:** el DNI sigue único y un contacto archivado bloquea la creación de otro con el mismo DNI; el error sugiere restaurarlo. No hay purga desde la UI. El costo es un filtro extra en las consultas y un estado más que probar.
+
+## D13 — Usuario semilla, sin registro público
+
+**Contexto:** el enunciado pide que solo entren usuarios registrados y que el README explique cómo crear un usuario de prueba.
+
+**Alternativas:**
+
+- Registro público con verificación: suma correo, tokens y superficie.
+- Registro público sin verificación: cuentas basura y riesgo.
+- Usuario semilla: `data.sql` crea una cuenta; el README explica cómo crear otra con BCrypt.
+
+**Decisión:** usuario semilla, sin registro público.
+
+**Consecuencias:** menos superficie y menos código. Para agregar un usuario se ejecuta un INSERT con un hash BCrypt generado localmente; el README lo documenta. No hay roles: todos los usuarios autenticados tienen el mismo nivel.
+
+## D14 — 5 tests de integración
+
+**Contexto:** el enunciado valora las pruebas y el autor tiene que poder explicarlas.
+
+**Decisión:** cinco tests de integración con MockMvc y H2:
+
+1. DNI duplicado.
+2. Teléfono inválido.
+3. Contacto sin medio de contacto.
+4. Acceso sin sesión.
+5. Token viejo tras “Cerrar todas las sesiones”.
+
+**Consecuencias:** cubren las reglas que más se evalúan sin una suite enorme. No se promete cobertura total; se documenta qué queda afuera.
+
+## D15 — Seed con avatares generados
+
+**Contexto:** el ZIP y la demo deben arrancar con datos para probar, pero el enunciado exige foto en cada contacto.
+
+**Decisión:** seed de 6 contactos ficticios (3 clientes, 3 proveedores), con avatares generados al arrancar (iniciales + color) y fotos guardadas en el directorio de uploads. Corre solo si la base está vacía; se apaga con `APP_SEED_DEMO_DATA=false`; en tests está apagado.
+
+**Consecuencias:** no se meten binarios en el repositorio, el seed respeta la regla de la foto y la demo se puede probar de entrada. Los datos son ficticios; no hay PII real.
+
+## D16 — Demo en VPS como extra
+
+**Contexto:** el enunciado pide repo + ZIP; el autor quiere que además se pueda probar online.
+
+**Decisión:** desplegar la misma versión en un VPS con Easypanel, MySQL y Dockerfile; dominio `contactos.terandigital.com`; HTTPS; `noindex`; datos ficticios; usuario demo.
+
+**Consecuencias:** el evaluador puede probar sin instalar. El costo es operativo: variables, volumen de uploads, backups y reset de datos si la demo se ensucia. El ZIP sigue siendo la entrega principal.
+
+## D17 — Sin dashboard ni CSV
+
+**Contexto:** el enunciado premia “algo más pequeño, bien pensado” y advierte que no evalúa cantidad de funciones.
+
+**Decisión:** no se agregan dashboard, gráficos, exportación CSV ni importación Excel. Se listan como mejoras futuras.
+
+**Consecuencias:** el esfuerzo se concentra en reglas, seguridad, tests y documentación. Si sobrara tiempo, la importación CSV sería la primera mejora por su relación con el problema original de las hojas de cálculo.
+
+## Decisiones del programador y propuestas del agente
+
+| Tema | Quién lo propuso | Qué pasó |
+|---|---|---|
+| `Persona` + `Cliente`/`Proveedor` | Luis | Se aceptó; el agente recomendó `JOINED` y una persona un solo rol. |
+| JWT | Luis | Se aceptó; el agente corrigió el transporte a cookie `HttpOnly` porque Thymeleaf no tiene interceptor. |
+| CORS | Luis | El agente explicó que no aplica en mismo origen; se descartó y quedó documentado. |
+| BCrypt | Luis | Se aceptó; el agente fijó strength 12 y el límite de 72 bytes. |
+| MySQL | Luis | Se aceptó; el agente agregó `schema.sql` + `validate` en lugar de `ddl-auto=update`. |
+| Thymeleaf | Luis | Se aceptó; el agente explicó cómo se protegen las vistas sin guards. |
+| Campos de subtipo | Luis | Se aceptaron los tres campos mínimos; el agente frenó el catálogo/ERP. |
+| Borrado lógico | Luis | El agente explicó el costo en la unicidad del DNI y propuso la versión simple; Luis la aprobó. |
+| Tests de integración | Luis | Se aceptaron 5 tests explicables. |
+| Sin dashboard/CSV | Luis | Se aceptó cerrar el alcance; quedan como mejoras. |
+| Revocación de tokens | Luis | El agente mostró el precedente de Depósito y propuso `token_version` + botón; Luis lo aprobó. |
+| Seed de datos | Luis | Se aceptó; el agente corrigió “sin foto” por avatares generados para no romper la regla. |
+| Demo en VPS | Luis | Se aceptó como extra; el agente propuso Easypanel + Dockerfile + MySQL. |
+
+## Descartes explícitos
+
+| Se descartó | Por qué |
+|---|---|
+| JWT en `localStorage` | En Thymeleaf el servidor no lo recibe; además es legible por XSS. |
+| CORS permisivo | No protege; abre la API a otros orígenes. |
+| `ddl-auto=update` | Esquema implícito y difícil de reproducir. |
+| Registro público | No lo pide el enunciado; suma verificación, correo y superficie. |
+| Dashboard/CSV | Diluyen el alcance; el enunciado premia lo pequeño y bien pensado. |
+| Borrado físico | El autor quería aprender borrado lógico; se eligió la versión simple. |
+| Papelera separada/purga | Más UI y estados; no aporta al núcleo evaluado. |
+| SHA-256 para contraseñas | Hash rápido; inseguro para credenciales. |
+| `SINGLE_TABLE` | Columnas nulas; `JOINED` se explica mejor con los subtipos. |
+| API REST para SPA | El enunciado pide monolito; no se necesita. |
+
+## Riesgos conocidos y mitigaciones
+
+| Riesgo | Impacto | Mitigación actual | Mejora futura |
+|---|---|---|---|
+| Token robado válido hasta 7 días | Alto | Cookie `HttpOnly`, HTTPS, “Cerrar todas las sesiones” | Refresh rotation, tokens más cortos, detección de reuso |
+| Revocación consulta la BD en cada request | Medio | Aceptable para el volumen | Cache de versión o blacklist distribuida |
+| Sin rate limiting en login | Alto | BCrypt 12 y errores genéricos | Bucket4j / bloqueo temporal |
+| Un solo tenant | Medio | Aceptado por el alcance | `empresa_id` y aislamiento |
+| Uploads en disco local | Medio | Validación, re-código, volumen | S3/MinIO + backups |
+| Demo pública con CRUD | Medio | Datos ficticios, `noindex` | Reset programado o usuario de solo lectura |
+| Sin auditoría de cambios | Medio | Timestamps básicos | Tabla de auditoría |
+| Sin dígito verificador de DNI | Bajo | Formato + unicidad | Validación del checksum |
+| Sin purga de archivados | Bajo | Se conserva historial | Purga administrativa |
+| Sin backups automáticos | Alto en producción | Documentado | Dump programado + prueba de restore |
+
+## Mejoras futuras
+
+1. Rate limiting y bloqueo por intentos fallidos.
+2. Refresh token con rotación e invalidación.
+3. Importación CSV/Excel con vista previa y reporte de errores.
+4. Almacenamiento de fotos en objeto.
+5. Migraciones versionadas.
+6. Roles y multi-empresa.
+7. Auditoría de cambios.
+8. Dashboard y exportación CSV.
+9. Validación del dígito verificador del DNI.
+10. Purga administrativa de archivados.

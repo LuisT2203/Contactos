@@ -1,0 +1,33 @@
+# Build
+target/
+!.mvn/wrapper/maven-wrapper.jar
+
+# IDE
+.idea/
+*.iml
+.vscode/
+.settings/
+.classpath
+.project
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Secrets
+.env
+.env.*
+!.env.example
+
+# Runtime data
+uploads/
+*.log
+*.tmp
+*.pid
+
+# Exercise statement (kept locally)
+*.docx
+~$*
+
+# Test output
+surefire-reports/
