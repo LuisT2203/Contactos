@@ -7,7 +7,7 @@
 | 0 | Documento único por tipo, reglas, decisiones y plan | Completado | `358b652` |
 | 0.5 | Referencia visual con Stitch, 5 screenshots y `docs/06` | Completado | `ae7773d` |
 | 1 | Esqueleto Spring Boot, MySQL, portada y test de contexto | Completado y aprobado | `872c406` |
-| 2 | Dominio, esquema completo y seed | Completado | `b3f474f` + `feat: seed demo contacts with generated avatars` |
+| 2 | Dominio, esquema completo y seed | Completado | `b3f474f` + `6c71b64` |
 | 3 | Login/logout con JWT en cookie y CSRF | Pendiente | — |
 | 4 | Revocación con versión de token | Pendiente | — |
 | 5 | Lista, búsqueda, filtros, paginación y detalle | Pendiente | — |
@@ -88,6 +88,8 @@
 - No se usaron datos reales.
 
 ## Slice 2 — Dominio, esquema y seed
+
+**Commits:** `b3f474f` (modelo y esquema) + `6c71b64` (seed y documentación).
 
 ### Modelo
 
