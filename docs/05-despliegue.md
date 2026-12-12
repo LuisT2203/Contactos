@@ -4,11 +4,35 @@
 
 El ejercicio pide un repositorio y un ZIP. Como extra, la misma versión se publica en un VPS para que el evaluador pueda probarla sin instalar nada.
 
-- Demo: `https://contactos.terandigital.com` (pendiente de despliegue).
+- Demo: `https://contactos.terandigital.com` (pendiente: al cerrar el Slice 9 no había DNS ni acceso al VPS desde el entorno de desarrollo).
 - Datos: ficticios. No se cargan datos reales de clientes.
 - Acceso: usuario demo indicado en el README.
 
-## Local
+## Docker completo (recomendado)
+
+```bash
+docker compose up -d --build
+```
+
+- App: `http://localhost:8080`.
+- MySQL: `localhost:3308`.
+- El compose espera a que MySQL esté healthy antes de arrancar la app.
+- `CONTACTOS_JWT_SECRET` es obligatorio en `.env`; sin esa variable el compose no arranca.
+- Volúmenes: `mysql_data` y `uploads_data`.
+
+Para bajar todo:
+
+```bash
+docker compose down
+```
+
+Los volúmenes se conservan. Para borrarlos también (pierde datos y fotos):
+
+```bash
+docker compose down -v
+```
+
+## Local con Maven
 
 ### Base de datos
 
@@ -29,7 +53,7 @@ FLUSH PRIVILEGES;
 
 ### Variables
 
-Copiar `.env.example` a `.env` y completar. La aplicación carga `.env` en desarrollo; en producción se usan variables del panel.
+Copiar `.env.example` a `.env` y completar. La aplicación carga `.env` en desarrollo; en producción se usan variables del panel. `CONTACTOS_JWT_SECRET` no puede quedar con el placeholder.
 
 ### Ejecutar
 
@@ -39,46 +63,28 @@ mvn spring-boot:run
 
 ## Imagen Docker
 
-Dockerfile multi-stage previsto:
+El `Dockerfile` incluido es multi-stage:
 
-```dockerfile
-# Build
-FROM maven:3.9-eclipse-temurin-21 AS build
-WORKDIR /build
-COPY pom.xml .
-COPY src ./src
-RUN mvn -q -DskipTests package
-
-# Runtime
-FROM eclipse-temurin:21-jre
-WORKDIR /app
-RUN useradd --system --uid 1001 appuser \
-    && mkdir -p /app/uploads \
-    && chown -R appuser:appuser /app
-COPY --from=build /build/target/*.jar app.jar
-USER appuser
-EXPOSE 8080
-ENV JAVA_OPTS="-Xms128m -Xmx384m"
-ENTRYPOINT ["sh", "-c", "java $JAVA_OPTS -jar app.jar"]
-```
-
-Notas:
-
-- El contenedor corre con usuario no root.
-- `/app/uploads` es un volumen persistente.
-- La JVM se limita para no comerse la RAM del VPS.
-- El healthcheck se puede agregar con `curl` o con Spring Actuator; si se agrega Actuator, restringir sus endpoints.
+- Build con `maven:3.9-eclipse-temurin-21`; descarga dependencias y empaqueta sin tests.
+- Runtime con `eclipse-temurin:21-jre-jammy`.
+- Instala `curl` solo para el healthcheck.
+- Corre con usuario no root (`appuser`, UID 1001).
+- `/app/uploads` queda preparado para el volumen persistente.
+- La JVM se limita con `JAVA_OPTS="-Xms128m -Xmx384m"`.
+- Healthcheck: `GET /login` cada 30 segundos.
 
 ## Docker Compose local
 
-Servicios previstos:
+Servicios:
 
-- `db`: MySQL 8, volumen `mysql_data`, base `contactos`, usuario `contactos`.
-- `app`: build del Dockerfile, puerto `8080`, variables desde `.env`, volumen `uploads_data`.
+- `db`: MySQL 8.4, volumen `mysql_data`, base `contactos`, usuario `contactos`, puerto `3308`.
+- `app`: build del Dockerfile, puerto `8080`, variables desde `.env`, volumen `uploads_data`, healthcheck propio.
 
-El objetivo es que `docker compose up -d` levante todo y el evaluador pueda entrar a `http://localhost:8080`.
+`docker compose up -d --build` levanta todo y el evaluador puede entrar a `http://localhost:8080`. `SPRING_PROFILES_ACTIVE` usa `prod` por defecto en el compose; para HTTP local, `CONTACTOS_COOKIE_SECURE=false` pisa el `true` del perfil.
 
 ## Easypanel (VPS)
+
+**Estado:** no ejecutado. Al cerrar el Slice 9 no había DNS para `contactos.terandigital.com`, acceso SSH ni credenciales de Easypanel en el entorno. Los pasos siguientes quedan listos para ejecutar cuando exista acceso; no se inventó un deploy.
 
 ### 1. MySQL
 
@@ -127,8 +133,7 @@ Sin esto, el login puede fallar o las cookies no se envían.
 ### Demo
 
 - `CONTACTOS_SEED_DEMO_DATA=true` para que haya 6 contactos ficticios si la base está vacía; incluye clientes con DNI y un proveedor con CE para mostrar el documento único por tipo.
-- `noindex` en el layout y/o cabecera `X-Robots-Tag: noindex`.
-- Banner de “Demo con datos ficticios”.
+- `noindex` ya está implementado en el layout y en la cabecera `X-Robots-Tag: noindex, nofollow`.
 - Credenciales demo en el README; cambiarlas si se quiere limitar el acceso.
 - Si la demo se llena de basura, se puede reiniciar la base y volver a sembrar.
 
@@ -140,29 +145,47 @@ Sin esto, el login puede fallar o las cookies no se envían.
 
 ## ZIP de entrega
 
-Incluir:
+Se genera desde el commit final con `git archive`, así que solo incluye archivos versionados:
 
-- Código fuente (`src/`, `pom.xml`, `mvnw`, `.mvn/` si se usa wrapper).
-- `README.md`, `AGENTS.md`, `docs/`.
-- `Dockerfile`, `docker-compose.yml`.
+```bash
+git archive --format=zip -o ..\gestor-contactos.zip HEAD
+```
+
+Incluye:
+
+- Código fuente (`src/`, `pom.xml`, `mvnw`, `.mvn/`).
+- `README.md`, `AGENTS.md`, `docs/` y los screenshots.
+- `Dockerfile`, `.dockerignore`, `docker-compose.yml`.
 - `.env.example`.
 - `schema.sql` y `data.sql`.
 
-Excluir:
+Excluye por construcción:
 
-- `target/`.
+- `.git/`.
 - `.env` y cualquier archivo con secretos.
 - `uploads/` con fotos cargadas.
-- `.git/` (el ZIP no necesita el historial; el repo sí).
-- Dependencias descargadas.
+- `target/`.
+- El enunciado `.docx`.
 
-Verificar que el ZIP no supere 100 MB y que `mvn test` funcione desde una copia limpia.
+Verificación: se descomprime en una carpeta limpia, se ejecuta `mvn test` y se comprueba que el ZIP no supere 100 MB.
 
 ## Verificación post-deploy
 
+### Verificado localmente
+
+- [x] `docker compose up -d --build` levanta MySQL y la app.
+- [x] Healthchecks de MySQL y de la app en `healthy`.
+- [x] Login con el usuario demo.
+- [x] Listado con fotos.
+- [x] Alta de un contacto con foto dentro del contenedor; la foto se guarda en `/app/uploads`.
+- [x] La app corre con usuario no root.
+- [x] Tests y package pasan.
+- [x] El ZIP se descomprime y `mvn test` pasa desde la copia limpia.
+
+### Pendiente en VPS
+
 - [ ] `https://contactos.terandigital.com/login` responde por HTTPS.
 - [ ] El certificado es válido.
-- [ ] Login con el usuario demo.
 - [ ] La cookie `access_token` es `HttpOnly`, `Secure` y `SameSite=Lax`.
 - [ ] La cookie CSRF existe y el formulario la envía.
 - [ ] Crear, editar, archivar y restaurar un contacto.

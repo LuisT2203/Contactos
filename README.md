@@ -2,9 +2,9 @@
 
 Monolito web para que una pequeña empresa gestione sus clientes y proveedores, reemplace las hojas de cálculo y evite contactos duplicados. Proyecto desarrollado como ejercicio técnico para una práctica/junior de desarrollo.
 
-**Demo:** pendiente de despliegue en `https://contactos.terandigital.com`.
+**Demo:** pendiente de acceso al VPS. Al cerrar el Slice 9, `contactos.terandigital.com` no resolvía y no había credenciales de despliegue; no se inventó un deploy.
 
-**Estado:** Slice 0 (documentación), Slice 0.5 (diseño con Stitch), Slice 1 (esqueleto Spring Boot + MySQL), Slice 2 (dominio, esquema y seed), Slice 3 (login JWT en cookie + CSRF), Slice 4 (revocación con versión de token), Slice 5 (lista, búsqueda y detalle), Slice 6 (alta/edición con foto), Slice 7 (archivar/restaurar) y Slice 8 (tests de integración y hardening) completados. Próximo: Docker, despliegue y ZIP.
+**Estado:** Slice 0 (documentación), Slice 0.5 (diseño con Stitch), Slice 1 (esqueleto Spring Boot + MySQL), Slice 2 (dominio, esquema y seed), Slice 3 (login JWT en cookie + CSRF), Slice 4 (revocación con versión de token), Slice 5 (lista, búsqueda y detalle), Slice 6 (alta/edición con foto), Slice 7 (archivar/restaurar), Slice 8 (tests de integración y hardening) y Slice 9 (Docker y ZIP) completados. La demo en VPS queda pendiente de acceso.
 
 ## Stack
 
@@ -63,6 +63,16 @@ La referencia visual se generó con **Stitch** (dirección editorial cálida): l
 
 ## Cómo levantar
 
+### Todo con Docker
+
+```bash
+cp .env.example .env
+# Editar .env y definir CONTACTOS_JWT_SECRET
+docker compose up -d --build
+```
+
+La app queda en `http://localhost:8080` y MySQL en `localhost:3308`. El compose espera a que MySQL esté healthy antes de arrancar la app y usa los volúmenes `mysql_data` y `uploads_data`.
+
 ### Requisitos
 
 - Java 21
@@ -97,10 +107,12 @@ cp .env.example .env
 Completar `.env`:
 
 - `CONTACTOS_DB_URL`, `CONTACTOS_DB_USER`, `CONTACTOS_DB_PASSWORD`
+- `CONTACTOS_DB_NAME` y `CONTACTOS_DB_ROOT_PASSWORD`: solo para el MySQL del compose.
 - `CONTACTOS_JWT_SECRET`: base64 de al menos 32 bytes aleatorios.
 - `CONTACTOS_UPLOAD_DIR`: carpeta de fotos.
 - `CONTACTOS_COOKIE_SECURE`: `false` en HTTP local, `true` detrás de HTTPS.
 - `CONTACTOS_SEED_DEMO_DATA`: `true` para sembrar contactos ficticios si la base está vacía.
+- `SPRING_PROFILES_ACTIVE`: `prod` en el VPS; el compose local ya lo usa por defecto.
 
 Generar un secreto en PowerShell:
 

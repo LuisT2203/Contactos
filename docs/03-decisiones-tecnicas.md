@@ -29,6 +29,7 @@ Este documento registra las decisiones que afectan el diseño, las alternativas 
 | D21 | Lectura con Specification y colecciones inicializadas | Aceptada |
 | D22 | CSRF en formularios multipart con `MultipartFilter` | Aceptada |
 | D23 | Página de error propia y cabeceras de hardening | Aceptada |
+| D24 | Docker multi-stage, compose y ZIP con `git archive` | Aceptada |
 
 ## D01 — Monolito Spring Boot + Thymeleaf
 
@@ -331,6 +332,20 @@ Se sumaron tests de correo duplicado, CSRF, cabeceras de seguridad, cookie de se
 - Se mantienen CSP, `X-Frame-Options: DENY`, `Referrer-Policy` y `X-Content-Type-Options`.
 
 **Consecuencias:** los errores no filtran detalles y la demo no se indexa. No se agrega rate limiting ni se cambia la arquitectura; eso sigue en mejoras futuras.
+
+## D24 — Docker multi-stage, compose y ZIP con `git archive`
+
+**Contexto:** la entrega necesita un ZIP reproducible y, como extra, una demo fácil de levantar en un VPS.
+
+**Alternativas:**
+
+- Jar manual + instrucciones: simple, pero depende de Java y MySQL instalados.
+- Imagen única con Maven y JRE: más pesada y con herramientas de build en runtime.
+- Multi-stage con JRE y usuario no root + compose con MySQL y volúmenes.
+
+**Decisión:** Dockerfile multi-stage, compose con `db` y `app`, healthchecks, volúmenes `mysql_data`/`uploads_data`, y ZIP generado con `git archive` desde el commit final.
+
+**Consecuencias:** `docker compose up -d --build` levanta todo en local; el ZIP solo contiene archivos versionados y excluye secretos, uploads y `target`. El VPS queda documentado en `docs/05` pero no se despliega sin DNS ni credenciales. El healthcheck usa `curl` contra `/login`; no se agrega Actuator para no sumar dependencia ni endpoints.
 
 ## Decisiones del programador y propuestas del agente
 

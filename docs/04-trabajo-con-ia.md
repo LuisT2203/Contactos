@@ -134,6 +134,16 @@ Aparecieron dos detalles de test: `MultipartFilter` no puede resolver las partes
 
 Hardening: página `error.html`, `X-Robots-Tag`, meta `noindex`, `Permissions-Policy` y errores explícitos sin mensaje/excepción/stack trace. Total: 36 tests pasando. La página 404 se verificó en navegador y las cabeceras con `Invoke-WebRequest`.
 
+### 20. Docker y ZIP (Slice 9)
+
+Se agregó un Dockerfile multi-stage: Maven + JDK 21 para el build y JRE 21 con usuario no root para runtime, `curl` para el healthcheck y límite de JVM. El compose ahora levanta `db` y `app`, espera el healthcheck de MySQL, monta `mysql_data` y `uploads_data`, y toma las variables de `.env`; `CONTACTOS_JWT_SECRET` es obligatorio.
+
+La imagen se construyó y se levantó localmente. MySQL y la app quedaron healthy; verifiqué login, listado con fotos, alta con foto y que el archivo quedara en `/app/uploads`. El contenedor corre como `appuser` UID 1001. También copié las fotos existentes al volumen local para ver la demo completa, sin tocar el repositorio.
+
+El ZIP se genera con `git archive` desde el commit final, así que no incluye `.git`, `.env`, `uploads` ni `target`. Se descomprime en una carpeta limpia y se ejecuta la suite desde ahí.
+
+No se desplegó en el VPS: el dominio no resolvía y no había acceso SSH ni credenciales de Easypanel en el entorno. Quedó documentado en `docs/05` con la lista de verificación pendiente; no se inventó un resultado de deploy.
+
 ## Qué propuso el agente y qué se corrigió o descartó
 
 | Propuesta | Resultado |
@@ -215,6 +225,8 @@ mvn -q -DskipTests package
 16. Archivar y restaurar son cambios de estado: van por POST con CSRF, no por enlaces GET.
 17. En MockMvc, el `MultipartFilter` del contenedor no ve las partes mockeadas; el perfil de test lo desactiva y el flujo real se verifica en navegador.
 18. MockMvc no reproduce el error dispatch del contenedor; para probar la página de error hay que pedir `/error` con `Accept: text/html` y los atributos de status.
+19. `git archive` produce un ZIP limpio solo con archivos versionados; es más confiable que copiar carpetas a mano.
+20. Un healthcheck de app sin Actuator puede usar `curl` contra `/login`, pero hay que instalar `curl` en la imagen runtime.
 
 ## Pendiente de completar durante la implementación
 

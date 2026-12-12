@@ -4,19 +4,47 @@ services:
     container_name: contactos-db
     restart: unless-stopped
     environment:
-      MYSQL_DATABASE: contactos
-      MYSQL_USER: contactos
-      MYSQL_PASSWORD: contactos_dev
-      MYSQL_ROOT_PASSWORD: root_dev
+      MYSQL_DATABASE: ${CONTACTOS_DB_NAME:-contactos}
+      MYSQL_USER: ${CONTACTOS_DB_USER:-contactos}
+      MYSQL_PASSWORD: ${CONTACTOS_DB_PASSWORD:-contactos_dev}
+      MYSQL_ROOT_PASSWORD: ${CONTACTOS_DB_ROOT_PASSWORD:-root_dev}
     ports:
       - "3308:3306"
     volumes:
       - mysql_data:/var/lib/mysql
     healthcheck:
-      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-ucontactos", "-pcontactos_dev"]
+      test: ["CMD-SHELL", "mysqladmin ping -h localhost -u$${MYSQL_USER} -p$${MYSQL_PASSWORD} --silent"]
       interval: 5s
       timeout: 5s
       retries: 12
 
+  app:
+    build: .
+    container_name: contactos-app
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      SPRING_PROFILES_ACTIVE: ${SPRING_PROFILES_ACTIVE:-prod}
+      CONTACTOS_DB_URL: jdbc:mysql://db:3306/${CONTACTOS_DB_NAME:-contactos}?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=America/Lima&characterEncoding=UTF-8
+      CONTACTOS_DB_USER: ${CONTACTOS_DB_USER:-contactos}
+      CONTACTOS_DB_PASSWORD: ${CONTACTOS_DB_PASSWORD:-contactos_dev}
+      CONTACTOS_JWT_SECRET: ${CONTACTOS_JWT_SECRET:?Definí CONTACTOS_JWT_SECRET en .env}
+      CONTACTOS_UPLOAD_DIR: /app/uploads
+      CONTACTOS_COOKIE_SECURE: ${CONTACTOS_COOKIE_SECURE:-false}
+      CONTACTOS_SEED_DEMO_DATA: ${CONTACTOS_SEED_DEMO_DATA:-true}
+    ports:
+      - "8080:8080"
+    volumes:
+      - uploads_data:/app/uploads
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "-o", "/dev/null", "http://localhost:8080/login"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 40s
+
 volumes:
   mysql_data:
+  uploads_data:

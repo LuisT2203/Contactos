@@ -15,7 +15,7 @@
 | 6 | Alta/edición, validadores y foto | Completado | `4daac83` |
 | 7 | Archivar/restaurar | Completado | `7936c71` |
 | 8 | Tests de integración y hardening | Completado | `e9b39b3` |
-| 9 | Docker, despliegue y ZIP | Pendiente | — |
+| 9 | Docker, despliegue y ZIP | Docker y ZIP completados; VPS pendiente de acceso | — |
 
 ## Validación humana
 
@@ -29,6 +29,7 @@
 - **Slice 6:** implementado con esa autorización. Alta de cliente/proveedor con foto, edición sin cambiar el tipo, validadores de documento/teléfono y errores de negocio verificados en navegador. Commit: `4daac83`.
 - **Slice 7:** implementado tras la autorización para continuar. Archivar/restaurar, listado de archivados, bloqueo de edición y conservación de documento/correo verificados en navegador. Commit: `7936c71`.
 - **Slice 8:** implementado con la autorización para continuar. Matriz de integración completa, tests de uploads y seguridad, página de error propia y cabeceras de hardening verificadas. Commit: `e9b39b3`.
+- **Slice 9:** Docker y ZIP implementados con la autorización para continuar. La demo en VPS quedó pendiente: no había DNS, SSH ni credenciales de Easypanel. Commit: pendiente de registrar.
 
 ## Slice 0 — Documentación
 
@@ -403,6 +404,41 @@ En el test de login, el valor de la cookie CSRF no es el mismo que el hidden inp
 
 - `e9b39b3` — `test: complete contact integration matrix and harden responses`.
 
+## Slice 9 — Docker y ZIP
+
+### Implementación
+
+- `Dockerfile` multi-stage:
+  - build con Maven 3.9 + JDK 21;
+  - runtime JRE 21, usuario `appuser` UID 1001;
+  - `curl` para healthcheck;
+  - `JAVA_OPTS="-Xms128m -Xmx384m"`;
+  - `/app/uploads` preparado para volumen.
+- `.dockerignore` excluye `.git`, `target`, `uploads`, `.env`, docs y el enunciado.
+- `docker-compose.yml`:
+  - `db` con MySQL 8.4, healthcheck y volumen `mysql_data`;
+  - `app` con build local, `depends_on` healthy, puerto 8080, volumen `uploads_data` y healthcheck propio;
+  - variables desde `.env`; `CONTACTOS_JWT_SECRET` es obligatorio.
+- `application-prod.properties`: cache de Thymeleaf, sin `format_sql` y cookie `Secure` por defecto.
+- `.env.example` documenta `CONTACTOS_DB_NAME`, `CONTACTOS_DB_ROOT_PASSWORD` y el perfil `prod`.
+- ZIP generado desde el commit final con `git archive`; excluye `.git`, `.env`, `uploads` y `target`.
+
+### Verificación
+
+- `docker compose up -d --build app` → imagen construida, MySQL y app **healthy**.
+- Login en `http://localhost:8080` con el usuario demo.
+- Listado con 7 contactos y fotos servidas desde el volumen copiado.
+- Alta de un contacto con foto dentro del contenedor: la imagen se guardó en `/app/uploads` y se vio en el detalle.
+- Contenedor corriendo como usuario no root.
+- `docker compose config --quiet` → OK.
+- `.\mvnw.cmd test` → **36 tests, 0 failures**; package OK.
+- ZIP descomprimido en una carpeta limpia; `mvnw.cmd test` desde la copia → pendiente de ejecutar antes de cerrar el commit.
+- No se desplegó en VPS: `contactos.terandigital.com` no resolvía y no había credenciales/acceso SSH. No se inventó el resultado.
+
+### Commit
+
+- Pendiente de registrar.
+
 ## Próximo paso
 
-Slice 9: Docker, despliegue en VPS y ZIP de entrega.
+Cierre: revisar el ZIP y, si hay acceso al VPS, completar el despliegue y la verificación post-deploy de `docs/05`.

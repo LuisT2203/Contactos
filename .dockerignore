@@ -1,0 +1,12 @@
+.git
+.gitignore
+target
+uploads
+.env
+.env.*
+!.env.example
+docs
+*.docx
+~$*
+.idea
+.vscode
