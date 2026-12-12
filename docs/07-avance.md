@@ -14,7 +14,7 @@
 | 5 | Lista, búsqueda, filtros, paginación y detalle | Completado | `d081851` |
 | 6 | Alta/edición, validadores y foto | Completado | `4daac83` |
 | 7 | Archivar/restaurar | Completado | `7936c71` |
-| 8 | Tests de integración y hardening | Pendiente | — |
+| 8 | Tests de integración y hardening | Completado | — |
 | 9 | Docker, despliegue y ZIP | Pendiente | — |
 
 ## Validación humana
@@ -28,6 +28,7 @@
 - **Slice 5 revisado:** aprobado manualmente por Luis el **2026-12-11**; autorizó continuar con el Slice 6.
 - **Slice 6:** implementado con esa autorización. Alta de cliente/proveedor con foto, edición sin cambiar el tipo, validadores de documento/teléfono y errores de negocio verificados en navegador. Commit: `4daac83`.
 - **Slice 7:** implementado tras la autorización para continuar. Archivar/restaurar, listado de archivados, bloqueo de edición y conservación de documento/correo verificados en navegador. Commit: `7936c71`.
+- **Slice 8:** implementado con la autorización para continuar. Matriz de integración completa, tests de uploads y seguridad, página de error propia y cabeceras de hardening verificadas. Commit: pendiente de registrar.
 
 ## Slice 0 — Documentación
 
@@ -357,6 +358,51 @@ En el test de login, el valor de la cookie CSRF no es el mismo que el hidden inp
 
 - `7936c71` — `feat: archive and restore contacts`.
 
+## Slice 8 — Tests de integración y hardening
+
+### Tests
+
+- `ContactosApplicationTests` suma la matriz que faltaba:
+  - `deberiaRechazarDocumentoDuplicadoDesdeFormulario`;
+  - `deberiaPermitirMismoNumeroEnTiposDistintos` (DNI y pasaporte con el mismo número);
+  - `deberiaRechazarTelefonoInvalidoDesdeFormulario`;
+  - `deberiaRechazarContactoSinMedioDeContactoDesdeFormulario`;
+  - `deberiaRechazarCorreoDuplicadoDesdeFormulario`.
+- Tests de seguridad:
+  - `deberiaRechazarPostSinCsrf` → 403 sin token;
+  - `deberiaEnviarCabecerasDeSeguridad` → CSP, `X-Frame-Options`, `X-Content-Type-Options`, `Referrer-Policy`, `X-Robots-Tag`, `Permissions-Policy`, `Cache-Control` y meta `noindex`;
+  - `deberiaCrearCookieDeSesionSegura` → `HttpOnly`, `SameSite=Lax`, `Path=/`;
+  - `deberiaMostrarError404SinDetalles` → 404 con página propia y sin excepción.
+- `FotoStorageServiceTest` cubre JPEG válido, PNG re-codificado, imagen menor a 200×200, contenido que no es imagen, archivo mayor a 2 MB y path traversal.
+- `@BeforeEach` limpia los contactos de H2 para que el orden de los tests no importe.
+- Los tests multipart usan un JPEG de 200×200 generado en memoria y el token CSRF real, no el postprocessor `csrf()` de Spring Security.
+- `MultipartConfig` queda con `@Profile("!test")`: MockMvc ya simula el multipart y el `MultipartFilter` del contenedor se prueba en la app real (Slice 6).
+
+### Hardening
+
+- `templates/error.html`: página propia para 404/403/500, con mensaje genérico y sin datos internos.
+- `X-Robots-Tag: noindex, nofollow` en `SecurityConfig`; además, meta `robots` en layout, login, portada y error.
+- `Permissions-Policy: camera=(), microphone=(), geolocation=()`.
+- `server.error.include-message=never`, `include-stacktrace=never`, `include-exception=false` e `include-binding-errors=never`.
+- No se agregaron rate limiting, refresh tokens, S3 ni CORS; siguen en mejoras futuras.
+
+### Verificación
+
+- `.\mvnw.cmd test` → **36 tests, 0 failures, BUILD SUCCESS**.
+  - `ContactosApplicationTests`: 15.
+  - `PersonaRepositoryTest`: 3.
+  - `FotoStorageServiceTest`: 6.
+  - `DocumentoValidatorTest`: 5.
+  - `TelefonoValidatorTest`: 7.
+- `.\mvnw.cmd -q -DskipTests package` → OK.
+- Navegador: `/contactos/999999` devuelve 404 con la página propia; headers verificados con `Invoke-WebRequest`; meta `noindex` presente.
+- Captura: `docs/design/17-error-404.png`.
+- App detenida; MySQL sigue corriendo. La base local conserva los 6 contactos del seed y un contacto preexistente de la revisión manual; no se modificó.
+
+### Commit
+
+- Pendiente de registrar.
+
 ## Próximo paso
 
-Slice 8: tests de integración y hardening.
+Slice 9: Docker, despliegue en VPS y ZIP de entrega.

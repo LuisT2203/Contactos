@@ -28,6 +28,7 @@ Este documento registra las decisiones que afectan el diseño, las alternativas 
 | D20 | Correo único global | Aceptada |
 | D21 | Lectura con Specification y colecciones inicializadas | Aceptada |
 | D22 | CSRF en formularios multipart con `MultipartFilter` | Aceptada |
+| D23 | Página de error propia y cabeceras de hardening | Aceptada |
 
 ## D01 — Monolito Spring Boot + Thymeleaf
 
@@ -208,7 +209,7 @@ Este documento registra las decisiones que afectan el diseño, las alternativas 
 
 **Contexto:** el enunciado valora las pruebas y el autor tiene que poder explicarlas.
 
-**Decisión:** seis tests de integración con MockMvc y H2:
+**Decisión:** suite de integración con MockMvc y H2. Los seis casos originales se completaron en el Slice 8:
 
 1. Documento duplicado (mismo tipo y número).
 2. Mismo número en tipos distintos (permitido).
@@ -217,7 +218,9 @@ Este documento registra las decisiones que afectan el diseño, las alternativas 
 5. Acceso sin sesión.
 6. Token viejo tras “Cerrar todas las sesiones”.
 
-**Consecuencias:** cubren las reglas que más se evalúan sin una suite enorme. No se promete cobertura total; se documenta qué queda afuera.
+Se sumaron tests de correo duplicado, CSRF, cabeceras de seguridad, cookie de sesión, error 404 y uploads (`FotoStorageServiceTest`: tamaño, dimensiones, contenido real y path traversal).
+
+**Consecuencias:** la suite quedó en 36 tests. Cubren las reglas que más se evalúan sin prometer cobertura total; el rate limiting y los flujos de despliegue siguen afuera.
 
 ## D15 — Seed con avatares generados
 
@@ -313,7 +316,21 @@ Este documento registra las decisiones que afectan el diseño, las alternativas 
 
 **Decisión:** `MultipartConfig` registra `MultipartFilter` con orden `SecurityProperties.DEFAULT_FILTER_ORDER - 1` y el bean `multipartResolver`.
 
-**Consecuencias:** el formulario conserva CSRF normal y la subida funciona. El costo es un parseo temprano del multipart; el límite de tamaño de Spring sigue aplicando. Los tests de MockMvc no ejercitan esta cadena; se verificó en navegador con el POST real.
+**Consecuencias:** el formulario conserva CSRF normal y la subida funciona. El costo es un parseo temprano del multipart; el límite de tamaño de Spring sigue aplicando. Los tests de MockMvc no ejercitan esta cadena; se verificó en navegador con el POST real. En el perfil `test` el filtro se desactiva porque MockMvc ya simula el multipart y el `StandardServletMultipartResolver` del contenedor no ve las partes mockeadas.
+
+## D23 — Página de error propia y cabeceras de hardening
+
+**Contexto:** la app se expone como demo y el enunciado pide errores sin stack trace. La página blanca de Spring Boot no da contexto y el contenido no debe indexarse.
+
+**Decisión:**
+
+- `templates/error.html` con mensajes para 404, 403 y el resto de los errores; sin excepción, mensaje interno ni stack trace.
+- `server.error.include-message=never`, `include-stacktrace=never`, `include-exception=false` e `include-binding-errors=never`.
+- `X-Robots-Tag: noindex, nofollow` y meta `robots` en todas las pantallas.
+- `Permissions-Policy` para cámara, micrófono y geolocalización.
+- Se mantienen CSP, `X-Frame-Options: DENY`, `Referrer-Policy` y `X-Content-Type-Options`.
+
+**Consecuencias:** los errores no filtran detalles y la demo no se indexa. No se agrega rate limiting ni se cambia la arquitectura; eso sigue en mejoras futuras.
 
 ## Decisiones del programador y propuestas del agente
 

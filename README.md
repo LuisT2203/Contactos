@@ -4,7 +4,7 @@ Monolito web para que una pequeña empresa gestione sus clientes y proveedores, 
 
 **Demo:** pendiente de despliegue en `https://contactos.terandigital.com`.
 
-**Estado:** Slice 0 (documentación), Slice 0.5 (diseño con Stitch), Slice 1 (esqueleto Spring Boot + MySQL), Slice 2 (dominio, esquema y seed), Slice 3 (login JWT en cookie + CSRF), Slice 4 (revocación con versión de token), Slice 5 (lista, búsqueda y detalle), Slice 6 (alta/edición con foto) y Slice 7 (archivar/restaurar) completados. Próximo: tests de integración y hardening.
+**Estado:** Slice 0 (documentación), Slice 0.5 (diseño con Stitch), Slice 1 (esqueleto Spring Boot + MySQL), Slice 2 (dominio, esquema y seed), Slice 3 (login JWT en cookie + CSRF), Slice 4 (revocación con versión de token), Slice 5 (lista, búsqueda y detalle), Slice 6 (alta/edición con foto), Slice 7 (archivar/restaurar) y Slice 8 (tests de integración y hardening) completados. Próximo: Docker, despliegue y ZIP.
 
 ## Stack
 
@@ -143,8 +143,11 @@ Los tests actuales cubren:
 8. Lista de contactos responde y muestra el estado vacío.
 9. Validadores de documento y teléfono (normalización y rechazos).
 10. Archivar, excluir de la lista, bloquear edición y restaurar un contacto.
+11. Documento duplicado, mismo número en tipos distintos, teléfono inválido, sin medio de contacto y correo duplicado desde el formulario.
+12. CSRF ausente, cabeceras de seguridad, cookie de sesión y error 404 sin detalles.
+13. Uploads: tamaño, dimensiones, contenido real y path traversal.
 
-La suite de integración completa se cierra en el Slice 8.
+La suite de integración se completó en el Slice 8.
 
 ## Estructura
 

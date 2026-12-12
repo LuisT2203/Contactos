@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="robots" content="noindex, nofollow">
+    <title>Error — Contactos</title>
+    <link rel="stylesheet" th:href="@{/webjars/bootstrap/5.3.3/css/bootstrap.min.css}">
+    <link rel="stylesheet" th:href="@{/css/app.css}">
+</head>
+<body>
+<main class="container-xl page-shell">
+    <div class="empty-state">
+        <p class="eyebrow">ERROR</p>
+        <h1 th:text="${status} ?: 'Error'">Error</h1>
+        <h2 th:if="${status == 404}">No encontramos esa página</h2>
+        <h2 th:if="${status == 403}">No tenés permiso para hacer eso</h2>
+        <h2 th:if="${status != 404 and status != 403}">Algo salió mal</h2>
+
+        <p th:if="${status == 404}">Revisá la dirección o volvé a la agenda.</p>
+        <p th:if="${status == 403}">Volvé a la agenda e intentá de nuevo.</p>
+        <p th:if="${status != 404 and status != 403}">Probá de nuevo en unos segundos.</p>
+
+        <div class="page-actions">
+            <a class="btn btn-primary" th:href="@{/contactos}">Volver a la agenda</a>
+        </div>
+    </div>
+</main>
+</body>
+</html>

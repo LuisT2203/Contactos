@@ -126,6 +126,14 @@ Se habilitó el borrado lógico. `ContactoService.archivar` setea `archivado_en`
 
 El test `deberiaArchivarYRestaurarContacto` usa el token CSRF real renderizado y el cookie `XSRF-TOKEN`; en el camino apareció que el postprocessor `csrf()` de Spring Security dejaba un estado que rompía el test siguiente, así que se prefirió el flujo real de formulario. Total: 21 tests pasando. La verificación en navegador confirmó archivar, listar archivados, bloquear edición y restaurar.
 
+### 19. Tests de integración y hardening (Slice 8)
+
+Se cerró la matriz de `docs/02` con tests de formulario: documento duplicado, mismo número en DNI y pasaporte, teléfono inválido, contacto sin medio y correo duplicado. Los POST multipart usan un JPEG de 200×200 generado en memoria y el token CSRF real. También se agregaron tests de CSRF ausente, cabeceras, cookie de sesión, error 404 y `FotoStorageServiceTest` para tamaño, dimensiones, contenido real y path traversal.
+
+Aparecieron dos detalles de test: `MultipartFilter` no puede resolver las partes mockeadas de MockMvc y dejaba la foto en null; se excluye en el perfil `test`, ya que en producción el contenedor hace el parseo real. Y MockMvc no hace el dispatch de error del contenedor: el 404 real devuelve el status sin body, así que la página se prueba llamando a `/error` con `Accept: text/html` y los atributos de error.
+
+Hardening: página `error.html`, `X-Robots-Tag`, meta `noindex`, `Permissions-Policy` y errores explícitos sin mensaje/excepción/stack trace. Total: 36 tests pasando. La página 404 se verificó en navegador y las cabeceras con `Invoke-WebRequest`.
+
 ## Qué propuso el agente y qué se corrigió o descartó
 
 | Propuesta | Resultado |
@@ -160,7 +168,7 @@ mvn -q -DskipTests package
 - [ ] Crear cliente con foto, teléfono y correo.
 - [ ] Crear proveedor con empresa y productos.
 - [ ] Documento duplicado (mismo tipo y número) rechazado.
-- [ ] Mismo número en DNI y CE permitido.
+- [ ] Mismo número en DNI y pasaporte permitido.
 - [ ] Celular inválido rechazado.
 - [ ] Fijo de Lima de 7 dígitos normalizado.
 - [ ] Fijo de provincia sin área rechazado.
@@ -205,6 +213,8 @@ mvn -q -DskipTests package
 14. Un formulario multipart necesita que el contenedor parsee el cuerpo antes de Spring Security; sin `MultipartFilter`, el CSRF falla con 403 aunque el hidden input esté presente.
 15. Validar el content type no alcanza para una foto: hay que leer el contenido real, verificar dimensiones y re-codificar para descartar archivos disfrazados.
 16. Archivar y restaurar son cambios de estado: van por POST con CSRF, no por enlaces GET.
+17. En MockMvc, el `MultipartFilter` del contenedor no ve las partes mockeadas; el perfil de test lo desactiva y el flujo real se verifica en navegador.
+18. MockMvc no reproduce el error dispatch del contenedor; para probar la página de error hay que pedir `/error` con `Accept: text/html` y los atributos de status.
 
 ## Pendiente de completar durante la implementación
 

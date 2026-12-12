@@ -154,11 +154,11 @@ erDiagram
 
 - Normalización:
   - Recortar espacios.
-  - DNI: quitar espacios y puntos; debe quedar solo en dígitos.
+  - DNI: quitar espacios, puntos y guiones; debe quedar solo en dígitos.
   - CE, pasaporte y documento único: quitar espacios y guiones; convertir a mayúsculas.
 - Se guarda como `VARCHAR(20)` para no perder ceros a la izquierda.
 - La unicidad es por `(tipo_documento, numero_documento)`, **incluidos los archivados**.
-- El mismo número puede existir en tipos distintos: un DNI `12345678` y un CE `12345678` son documentos diferentes.
+- El mismo número puede existir en tipos distintos: un DNI `12345678` y un pasaporte `12345678` son documentos diferentes.
 - No se valida el dígito verificador del DNI ni un formato específico por país para CE/pasaporte; se valida tipo, longitud y alfabeto. Queda como mejora futura.
 - Si el documento pertenece a un contacto archivado, el error sugiere restaurarlo en lugar de crear otro.
 
@@ -281,7 +281,7 @@ La implementación usa un `Set` de códigos de área y valida longitudes; el reg
 | Caso | Comportamiento |
 |---|---|
 | DNI `01234567` | Válido; se guarda con el cero inicial. |
-| Mismo número en DNI y CE | Permitido; son tipos distintos. |
+| Mismo número en DNI y pasaporte | Permitido; son tipos distintos. |
 | Mismo número y mismo tipo | Rechazado por el índice único. |
 | Dos contactos con el mismo teléfono | Permitido; el teléfono no es único global. |
 | Dos contactos con el mismo correo | Rechazado; un correo pertenece a un solo contacto. |
@@ -301,11 +301,16 @@ La implementación usa un `Set` de códigos de área y valida longitudes; el reg
 
 | Test | Regla |
 |---|---|
-| `deberiaRechazarDocumentoDuplicado` | R01 |
+| `deberiaRechazarDocumentoDuplicadoDesdeFormulario` | R01 |
 | `deberiaPermitirMismoNumeroEnTiposDistintos` | R01 |
-| `deberiaRechazarTelefonoInvalido` | R03 |
-| `deberiaRechazarContactoSinMedioDeContacto` | R05 |
+| `deberiaRechazarTelefonoInvalidoDesdeFormulario` | R03 |
+| `deberiaRechazarContactoSinMedioDeContactoDesdeFormulario` | R05 |
+| `deberiaRechazarCorreoDuplicadoDesdeFormulario` | R04 |
 | `deberiaRedirigirAlLoginSinSesion` | Seguridad de rutas |
 | `deberiaRechazarTokenViejoTrasCerrarTodasLasSesiones` | Revocación |
+| `deberiaRechazarPostSinCsrf` | CSRF |
+| `deberiaEnviarCabecerasDeSeguridad` | Hardening |
+| `deberiaCrearCookieDeSesionSegura` | Cookie de sesión |
+| `deberiaMostrarError404SinDetalles` | Errores |
 
-Además, `PersonaRepositoryTest` cubre persistencia, documento duplicado y correo duplicado global.
+Además, `PersonaRepositoryTest` cubre persistencia, documento duplicado y correo duplicado global. `FotoStorageServiceTest` cubre validación de imagen, tamaño, dimensiones y path traversal.
