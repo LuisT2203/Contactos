@@ -25,6 +25,7 @@ Este documento registra las decisiones que afectan el diseño, las alternativas 
 | D17 | Sin dashboard ni CSV | Aceptada |
 | D18 | Documento único por tipo | Aceptada |
 | D19 | Diseño de referencia con Stitch, implementación propia | Aceptada |
+| D20 | Correo único global | Aceptada |
 
 ## D01 — Monolito Spring Boot + Thymeleaf
 
@@ -267,6 +268,20 @@ Este documento registra las decisiones que afectan el diseño, las alternativas 
 
 **Consecuencias:** hay una referencia visual consistente y una narrativa real de uso de IA. El diseño no se copia: se adapta a la CSP, a la accesibilidad y a los componentes de Thymeleaf. El proyecto previo “Gestor de Contactos Empresarial” (azul/material) se revisó y se descartó porque no coincidía con el brief aprobado.
 
+## D20 — Correo único global
+
+**Contexto:** el modelo inicial usaba unique `(persona_id, direccion)`, lo que permitía que dos contactos compartieran una casilla. El autor cuestionó que un correo pudiera pertenecer a dos personas.
+
+**Alternativas:**
+
+- Único por contacto: permite casillas compartidas (`ventas@...`), pero deja ambigüedad al buscar y asignar.
+- Único global: un correo = un contacto; más simple de entender y de defender.
+- Tabla de casillas compartidas: más compleja y fuera del alcance.
+
+**Decisión:** unique global sobre `direccion`; un correo pertenece a un solo contacto, incluso si está archivado.
+
+**Consecuencias:** se elimina la ambigüedad y se refuerza la calidad del dato. Si el negocio necesita una casilla compartida, se modela como dato de la empresa o como lista de distribución, no como dos contactos con el mismo correo. La comparación es case-insensitive por normalización a minúsculas y collation `utf8mb4_unicode_ci`. La base rechaza duplicados; el servicio dará un mensaje amigable en Slice 6.
+
 ## Decisiones del programador y propuestas del agente
 
 | Tema | Quién lo propuso | Qué pasó |
@@ -279,6 +294,7 @@ Este documento registra las decisiones que afectan el diseño, las alternativas 
 | Thymeleaf | Luis | Se aceptó; el agente explicó cómo se protegen las vistas sin guards. |
 | Campos de subtipo | Luis | Se aceptaron los tres campos mínimos; el agente frenó el catálogo/ERP. |
 | Documento único por tipo | Luis | El agente propuso un documento con tipo (DNI/CE/pasaporte/documento único) y unicidad por tipo; Luis lo aprobó. |
+| Correo único global | Luis | El autor cuestionó la casilla compartida; se cambió a unique global sobre `direccion`. |
 | Borrado lógico | Luis | El agente explicó el costo en la unicidad del documento y propuso la versión simple; Luis la aprobó. |
 | Tests de integración | Luis | Se aceptaron 6 tests explicables. |
 | Diseño con Stitch | Luis | El agente propuso usarlo como referencia, no copiar el HTML, y documentarlo; Luis lo aprobó. |
@@ -303,6 +319,7 @@ Este documento registra las decisiones que afectan el diseño, las alternativas 
 | API REST para SPA | El enunciado pide monolito; no se necesita. |
 | DNI obligatorio | Dejaba afuera a extranjeros; se pasó a documento con tipo. |
 | Copiar el HTML de Stitch | Trae Tailwind/CDN, fuentes externas y markup difícil de defender; se reconstruye en Thymeleaf. |
+| Correo compartido entre dos contactos | Se decidió que un correo pertenece a un solo contacto; una casilla compartida se modela aparte. |
 
 ## Riesgos conocidos y mitigaciones
 

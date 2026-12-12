@@ -96,6 +96,10 @@ El autor decidió no agregar dashboard ni CSV. El foco queda en CRUD, búsqueda,
 
 El autor revisó y aprobó manualmente el Slice 1 y autorizó continuar con el Slice 2. Se implementaron las entidades `Persona`, `Cliente`, `Proveedor`, `Telefono`, `Correo` y `Usuario`, los enums de documento/teléfono/tipo de contacto, los repositorios y el esquema completo. La validación de Hibernate exigió `DATETIME(6)` y se reinició el volumen de Docker para recrear las tablas. Se agregó `PersonaRepositoryTest` para persistencia y documento duplicado. El seed generó 6 contactos ficticios y 6 avatares; se verificó contra MySQL en 3308: 6 personas (3/3), 7 teléfonos, 6 correos, 1 usuario.
 
+### 13. Correo único global y validación humana (Slice 2.1)
+
+El autor preguntó por qué dos contactos podían compartir un correo. El agente explicó el tradeoff: unique por persona permite casillas compartidas, pero unique global es más simple y evita ambigüedad. El autor confirmó **unique global**. Se cambió `@UniqueConstraint` a `direccion`, `schema.sql` a `uk_correo_direccion`, se agregó `CorreoRepository` y un test de duplicado global. También quedó documentado que el autor **supervisó y aprobó el Slice 2** y **autorizó el Slice 3**.
+
 ## Qué propuso el agente y qué se corrigió o descartó
 
 | Propuesta | Resultado |
@@ -112,6 +116,7 @@ El autor revisó y aprobó manualmente el Slice 1 y autorizó continuar con el S
 | DNI obligatorio | Reemplazado por documento con tipo (DNI/CE/pasaporte/documento único) a pedido del autor. |
 | Copiar el HTML de Stitch | Descartado; se reconstruye en Thymeleaf + Bootstrap + CSS propio. |
 | Variables `DB_*` genéricas | Se prefijaron con `CONTACTOS_` porque una `DB_PASSWORD` global del entorno pisaba el default. |
+| Correo único por contacto | Cambiado a único global por decisión del autor: un correo pertenece a un solo contacto. |
 
 ## Cómo se verifica
 
@@ -167,6 +172,7 @@ mvn -q -DskipTests package
 7. El documento único por tipo es más flexible que el DNI obligatorio y no complica la unicidad.
 8. Stitch sirve para explorar el diseño, no para copiar código: el HTML generado trae CDNs y markup que no se defiende.
 9. Las variables de entorno genéricas (`DB_PASSWORD`) pueden estar seteadas globalmente y pisar los defaults; prefijarlas con el nombre del proyecto evita sorpresas.
+10. Un correo compartido es un caso real, pero en esta app se decidió unique global; una casilla compartida se modela aparte.
 
 ## Pendiente de completar durante la implementación
 

@@ -50,7 +50,7 @@
   - Códigos de área válidos: 41–44, 51–54, 56, 61–67, 72–74, 76, 82–84.
   - Aceptar `+51`/`0051`, espacios, guiones y paréntesis. Un fijo de Lima de 7 dígitos se normaliza a `01` + número. Un fijo de provincia de 6 dígitos sin área se rechaza.
 - Al menos un teléfono **o** un correo por contacto.
-- Correo: `@Email`, máximo 254, minúsculas, único por persona.
+- Correo: `@Email`, máximo 254, minúsculas, **único global**: un correo pertenece a un solo contacto. No se puede asignar a dos contactos, ni siquiera si uno está archivado.
 - Foto: JPG/PNG, máximo 2 MB, mínimo 200×200, re-codificada a JPEG, nombre UUID, guardada fuera de `static/` y servida por un controller autenticado.
 - Borrado lógico: `archivado_en`; la lista por defecto excluye archivados; toggle “Ver archivados”; restaurar; un contacto archivado no se edita. El documento sigue ocupado.
 - Búsqueda: nombres, apellidos, número de documento, teléfono y correo. Filtro por tipo. 10 por página. Orden por apellidos y nombres.

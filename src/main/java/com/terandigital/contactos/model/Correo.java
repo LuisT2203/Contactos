@@ -17,8 +17,8 @@ import jakarta.persistence.UniqueConstraint;
 
 @Entity
 @Table(name = "correo", uniqueConstraints = @UniqueConstraint(
-        name = "uk_correo_persona_direccion",
-        columnNames = {"persona_id", "direccion"}))
+        name = "uk_correo_direccion",
+        columnNames = {"direccion"}))
 public class Correo {
 
     @Id

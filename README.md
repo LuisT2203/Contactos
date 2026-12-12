@@ -41,7 +41,7 @@ La referencia visual se generó con **Stitch** (dirección editorial cálida): l
    - Códigos de área: 41–44, 51–54, 56, 61–67, 72–74, 76, 82–84.
    - Se normalizan `+51`, `0051`, espacios, guiones y paréntesis.
 3. **Al menos un medio de contacto**: un teléfono o un correo, no ambos obligatoriamente. Es una interpretación deliberada del enunciado (ver `docs/03`).
-4. **Correo**: formato válido, máximo 254 caracteres, minúsculas y único por contacto.
+4. **Correo**: formato válido, máximo 254 caracteres, minúsculas y **único global**: un correo pertenece a un solo contacto.
 5. **Foto**: JPG o PNG, máximo 2 MB, mínimo 200×200; se re-codifica a JPEG para eliminar EXIF y payloads.
 6. **Borrado lógico**: el contacto se archiva, no se borra. La lista normal lo excluye; se puede restaurar. El documento sigue ocupado.
 7. **Una persona es cliente o proveedor**, no ambos. Si en el futuro necesita ambos roles, el modelo cambia a una relación muchos-a-muchos.
@@ -139,6 +139,8 @@ Los tests de integración cubren:
 4. Contacto sin teléfono ni correo.
 5. Acceso sin sesión.
 6. Token revocado por “Cerrar todas las sesiones”.
+
+Además, `PersonaRepositoryTest` cubre persistencia, documento duplicado y correo duplicado global.
 
 ## Estructura
 

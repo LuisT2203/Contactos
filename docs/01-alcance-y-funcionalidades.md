@@ -59,7 +59,7 @@ No hay registro público, roles diferenciados ni autoservicio de cuentas en este
 - Documento único por tipo y número, incluso entre contactos archivados. El mismo número puede existir en tipos distintos.
 - Teléfonos normalizados y validados según el formato peruano.
 - Al menos un teléfono o un correo por contacto.
-- Correos válidos y únicos dentro del mismo contacto.
+- Correos válidos y únicos globalmente: un correo pertenece a un solo contacto.
 - Foto obligatoria al crear; al editar se conserva si no se sube una nueva.
 - Validaciones en DTO, servicio y base de datos.
 - Errores de formulario en español, junto al campo correspondiente.
@@ -112,6 +112,7 @@ No hay registro público, roles diferenciados ni autoservicio de cuentas en este
 |---|---|
 | Crear dos contactos con el mismo documento y tipo | El segundo se rechaza con error de negocio; la base no queda inconsistente. |
 | Crear un DNI y un CE con el mismo número | Se permite; son tipos de documento distintos. |
+| Crear dos contactos con el mismo correo | Se rechaza; un correo pertenece a un solo contacto. |
 | Crear un contacto sin teléfono ni correo | Se rechaza en el servidor. |
 | Guardar un DNI de 7 dígitos o un CE de 8 caracteres | Se rechaza con mensaje de formato. |
 | Guardar un celular de 8 dígitos o que no empieza con 9 | Se rechaza con mensaje de formato. |

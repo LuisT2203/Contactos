@@ -136,7 +136,7 @@ erDiagram
 | `direccion` | VARCHAR(254) | NOT NULL; minúsculas |
 | `creado_en` | DATETIME | NOT NULL |
 
-Índice único `(persona_id, direccion)`.
+Índice único `direccion`: un correo pertenece a un solo contacto.
 
 ## Reglas de negocio
 
@@ -203,7 +203,9 @@ La implementación usa un `Set` de códigos de área y valida longitudes; el reg
 
 - Formato de email válido (`@Email`), máximo 254 caracteres.
 - Se normalizan a minúsculas y se recorta el espacio.
-- Únicos dentro del mismo contacto. No son únicos globalmente: dos contactos pueden compartir una casilla.
+- **Único global**: un correo pertenece a un solo contacto. No se puede asignar el mismo correo a dos contactos, ni siquiera a uno archivado.
+- La comparación es case-insensitive por normalización a minúsculas y collation `utf8mb4_unicode_ci`.
+- Si el correo pertenece a un contacto archivado, el error sugiere restaurarlo.
 - No se valida que el dominio exista ni se envía correo de verificación.
 
 ### R05 — Al menos un medio de contacto
@@ -254,7 +256,7 @@ La implementación usa un `Set` de códigos de área y valida longitudes; el reg
 |---|---|---|
 | DTO | Formato, longitud, obligatoriedad, email, teléfono, documento por tipo, al menos un medio | Unicidad en base, contenido real de la foto |
 | Servicio | Documento único (incluido archivado), duplicados dentro del contacto, al menos un medio, foto real, contacto archivado | Formato de campos simples (delegado al DTO) |
-| Base de datos | UNIQUE `(tipo_documento, numero_documento)`, UNIQUE de teléfono/correo por persona, FKs, NOT NULL | Reglas de formato y de al menos un medio |
+| Base de datos | UNIQUE `(tipo_documento, numero_documento)`, UNIQUE de teléfono por persona, UNIQUE global de correo, FKs, NOT NULL | Reglas de formato y de al menos un medio |
 | Pantalla | `required`, `maxlength`, `accept`, mensajes inmediatos | Nada: es UX, no seguridad |
 
 ## Mensajes de error
@@ -269,6 +271,8 @@ La implementación usa un `Set` de códigos de área y valida longitudes; el reg
 - “El fijo de Lima debe tener el código 01 y 7 dígitos.”
 - “El fijo de provincia necesita el código de área (por ejemplo, 054).”
 - “Agregá al menos un teléfono o un correo.”
+- “Ese correo ya está asignado a otro contacto.”
+- “Ese correo pertenece a un contacto archivado. Restauralo o usá otro.”
 - “La foto debe ser JPG o PNG de hasta 2 MB y al menos 200×200.”
 - “El contacto está archivado. Restauralo para editarlo.”
 
@@ -280,7 +284,9 @@ La implementación usa un `Set` de códigos de área y valida longitudes; el reg
 | Mismo número en DNI y CE | Permitido; son tipos distintos. |
 | Mismo número y mismo tipo | Rechazado por el índice único. |
 | Dos contactos con el mismo teléfono | Permitido; el teléfono no es único global. |
-| Dos contactos con el mismo correo | Permitido; la casilla puede ser compartida. |
+| Dos contactos con el mismo correo | Rechazado; un correo pertenece a un solo contacto. |
+| Mismo correo repetido en un contacto | Rechazado por el índice único global. |
+| Correo de un contacto archivado | Sigue ocupado; el error sugiere restaurar. |
 | Mismo teléfono repetido en un contacto | Rechazado por el índice único y el servicio. |
 | Fijo de 7 dígitos | Se asume Lima y se normaliza a `01` + número. |
 | Fijo de 6 dígitos | Rechazado; falta el código de área. |
@@ -301,3 +307,5 @@ La implementación usa un `Set` de códigos de área y valida longitudes; el reg
 | `deberiaRechazarContactoSinMedioDeContacto` | R05 |
 | `deberiaRedirigirAlLoginSinSesion` | Seguridad de rutas |
 | `deberiaRechazarTokenViejoTrasCerrarTodasLasSesiones` | Revocación |
+
+Además, `PersonaRepositoryTest` cubre persistencia, documento duplicado y correo duplicado global.

@@ -51,4 +51,19 @@ class PersonaRepositoryTest {
         assertThatThrownBy(() -> personaRepository.saveAndFlush(duplicado))
                 .isInstanceOf(DataIntegrityViolationException.class);
     }
+
+    @Test
+    void deberiaRechazarCorreoDuplicadoGlobalmente() {
+        Cliente primero = new Cliente("Ana", "Pérez", TipoDocumento.DNI,
+                "70000097", "a.jpg", null);
+        primero.agregarCorreo(new Correo("compartido@demo.local"));
+        personaRepository.saveAndFlush(primero);
+
+        Cliente segundo = new Cliente("Otra", "Persona", TipoDocumento.DNI,
+                "70000096", "b.jpg", null);
+        segundo.agregarCorreo(new Correo("compartido@demo.local"));
+
+        assertThatThrownBy(() -> personaRepository.saveAndFlush(segundo))
+                .isInstanceOf(DataIntegrityViolationException.class);
+    }
 }

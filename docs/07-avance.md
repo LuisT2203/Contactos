@@ -7,8 +7,9 @@
 | 0 | Documento único por tipo, reglas, decisiones y plan | Completado | `358b652` |
 | 0.5 | Referencia visual con Stitch, 5 screenshots y `docs/06` | Completado | `ae7773d` |
 | 1 | Esqueleto Spring Boot, MySQL, portada y test de contexto | Completado y aprobado | `872c406` |
-| 2 | Dominio, esquema completo y seed | Completado | `b3f474f` + `6c71b64` |
-| 3 | Login/logout con JWT en cookie y CSRF | Pendiente | — |
+| 2 | Dominio, esquema completo y seed | Completado y aprobado | `b3f474f` + `6c71b64` |
+| 2.1 | Correo único global | Completado | `refactor: make email globally unique` |
+| 3 | Login/logout con JWT en cookie y CSRF | Autorizado / en curso | — |
 | 4 | Revocación con versión de token | Pendiente | — |
 | 5 | Lista, búsqueda, filtros, paginación y detalle | Pendiente | — |
 | 6 | Alta/edición, validadores y foto | Pendiente | — |
@@ -19,6 +20,7 @@
 ## Validación humana
 
 - **Slice 1:** revisado y aprobado manualmente por Luis el **2026-12-11**. Autorizó continuar con el Slice 2. Commit verificado: `872c406`.
+- **Slice 2:** revisado y aprobado manualmente por Luis el **2026-12-11**. Autorizó continuar con el Slice 3. En esa revisión se cuestionó la unicidad del correo y se aprobó el cambio a unique global (Slice 2.1).
 
 ## Slice 0 — Documentación
 
@@ -141,6 +143,19 @@
 ### Incidente
 
 - El `usuario.creado_en` del Slice 1 era `DATETIME` sin precisión. Al agregar `LocalDateTime`, Hibernate espera `DATETIME(6)`. Como `CREATE TABLE IF NOT EXISTS` no altera una tabla existente, se reinició el volumen de Docker. En producción, un cambio así requiere migración.
+
+## Slice 2.1 — Correo único global
+
+**Decisión:** un correo pertenece a un solo contacto. Se descartó la casilla compartida entre dos contactos.
+
+- `Correo` pasa a unique global sobre `direccion`.
+- `schema.sql` usa `uk_correo_direccion`.
+- Se agrega `CorreoRepository.existsByDireccionIgnoreCase`.
+- Test `deberiaRechazarCorreoDuplicadoGlobalmente`.
+- Se actualizaron `docs/01`, `docs/02`, `docs/03`, `docs/04`, `README` y `AGENTS`.
+- Se reinició el volumen de Docker; `SHOW CREATE TABLE correo` confirma `UNIQUE KEY uk_correo_direccion (direccion)`.
+- Verificación: 6 personas, 6 correos, 6 avatares, app HTTP 200.
+- Consecuencia: si el negocio necesita una casilla compartida, se modela como dato de la empresa o lista de distribución, no como dos contactos con el mismo correo.
 
 ## Próximo paso
 

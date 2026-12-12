@@ -71,7 +71,7 @@ CREATE TABLE IF NOT EXISTS correo (
     direccion VARCHAR(254) NOT NULL,
     creado_en DATETIME(6) NOT NULL,
     PRIMARY KEY (id),
-    UNIQUE KEY uk_correo_persona_direccion (persona_id, direccion),
+    UNIQUE KEY uk_correo_direccion (direccion),
     CONSTRAINT fk_correo_persona FOREIGN KEY (persona_id)
         REFERENCES persona (id) ON DELETE CASCADE
 ) ENGINE = InnoDB
