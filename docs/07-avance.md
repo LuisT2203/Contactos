@@ -11,7 +11,7 @@
 | 2.1 | Correo único global | Completado | `23aef73` |
 | 3 | Login/logout con JWT en cookie y CSRF | Completado | `abaea1f` |
 | 4 | Revocación con versión de token | Completado | `bbb4315` |
-| 5 | Lista, búsqueda, filtros, paginación y detalle | Completado | `feat: list, search and view contacts` |
+| 5 | Lista, búsqueda, filtros, paginación y detalle | Completado | `d081851` |
 | 6 | Alta/edición, validadores y foto | Pendiente | — |
 | 7 | Archivar/restaurar | Pendiente | — |
 | 8 | Tests de integración y hardening | Pendiente | — |
@@ -24,7 +24,7 @@
 - **Slice 3:** implementado con esa autorización. Login y logout verificados en navegador; el `SecurityConfig` temporal fue reemplazado por JWT en cookie y CSRF. Commit: `abaea1f`.
 - **Slice 4:** autorizado por Luis el **2026-12-11** y completado. La versión de token invalida las sesiones anteriores y “Cerrar todas las sesiones” se verificó en navegador. Commit: `bbb4315`.
 - **Slice 4 revisado:** aprobado manualmente por Luis el **2026-12-11**; autorizó continuar con el Slice 5.
-- **Slice 5:** implementado con esa autorización. Lista, búsqueda, filtros, paginación, detalle y foto autenticada verificados en navegador.
+- **Slice 5:** implementado con esa autorización. Lista, búsqueda, filtros, paginación, detalle y foto autenticada verificados en navegador. Commit: `d081851`.
 
 ## Slice 0 — Documentación
 
@@ -267,7 +267,7 @@ En el test de login, el valor de la cookie CSRF no es el mismo que el hidden inp
 
 ### Commit
 
-- `feat: list, search and view contacts`.
+- `d081851` — `feat: list, search and view contacts`.
 
 ## Próximo paso
 
