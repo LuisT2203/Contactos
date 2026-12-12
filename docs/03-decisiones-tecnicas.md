@@ -30,6 +30,7 @@ Este documento registra las decisiones que afectan el diseño, las alternativas 
 | D22 | CSRF en formularios multipart con `MultipartFilter` | Aceptada |
 | D23 | Página de error propia y cabeceras de hardening | Aceptada |
 | D24 | Docker multi-stage, compose y ZIP con `git archive` | Aceptada |
+| D25 | CSRF estable en una app JWT stateless | Aceptada |
 
 ## D01 — Monolito Spring Boot + Thymeleaf
 
@@ -221,7 +222,7 @@ Este documento registra las decisiones que afectan el diseño, las alternativas 
 
 Se sumaron tests de correo duplicado, CSRF, cabeceras de seguridad, cookie de sesión, error 404 y uploads (`FotoStorageServiceTest`: tamaño, dimensiones, contenido real y path traversal).
 
-**Consecuencias:** la suite quedó en 36 tests. Cubren las reglas que más se evalúan sin prometer cobertura total; el rate limiting y los flujos de despliegue siguen afuera.
+**Consecuencias:** la suite quedó en 37 tests. Cubren las reglas que más se evalúan sin prometer cobertura total; el rate limiting y los flujos de despliegue siguen afuera.
 
 ## D15 — Seed con avatares generados
 
@@ -346,6 +347,20 @@ Se sumaron tests de correo duplicado, CSRF, cabeceras de seguridad, cookie de se
 **Decisión:** Dockerfile multi-stage, compose con `db` y `app`, healthchecks, volúmenes `mysql_data`/`uploads_data`, y ZIP generado con `git archive` desde el commit final.
 
 **Consecuencias:** `docker compose up -d --build` levanta todo en local; el ZIP solo contiene archivos versionados y excluye secretos, uploads y `target`. El VPS queda documentado en `docs/05` pero no se despliega sin DNS ni credenciales. El healthcheck usa `curl` contra `/login`; no se agrega Actuator para no sumar dependencia ni endpoints.
+
+## D25 — CSRF estable en una app JWT stateless
+
+**Contexto:** el `JwtAuthenticationFilter` setea la autenticación en cada request. `SessionManagementFilter` la interpretaba como un login nuevo y ejecutaba `CsrfAuthenticationStrategy`, que borraba y regeneraba el token CSRF en cada request. El navegador podía enviar el hidden token de una página con la cookie de otra y recibía 403 al guardar una foto o cerrar sesión.
+
+**Alternativas:**
+
+- Desactivar la rotación con `NullAuthenticatedSessionStrategy`: una línea, pero el token tampoco se renueva en el login.
+- Guardar el `SecurityContext` en un `RequestAttributeSecurityContextRepository` y configurarlo en `SecurityConfig`: el filtro JWT deja de parecer un login nuevo en cada request.
+- Mover el CSRF a sesión: contradice la decisión stateless.
+
+**Decisión:** `RequestAttributeSecurityContextRepository` compartido entre `SecurityConfig` y `JwtAuthenticationFilter`; el filtro guarda el contexto después de autenticar. La rotación de CSRF deja de ocurrir en cada request.
+
+**Consecuencias:** el token CSRF queda estable y el formulario funciona en el navegador. Se agrega el test `deberiaMantenerElTokenCsrfEntreRequests`; la suite pasa a 37 tests. La rotación en el login tampoco ocurre, aceptable para una app stateless donde el token sigue siendo aleatorio, `HttpOnly` y validado en cada POST.
 
 ## Decisiones del programador y propuestas del agente
 

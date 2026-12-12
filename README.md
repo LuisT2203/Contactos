@@ -171,8 +171,9 @@ Los tests actuales cubren:
 11. Documento duplicado, mismo número en tipos distintos, teléfono inválido, sin medio de contacto y correo duplicado desde el formulario.
 12. CSRF ausente, cabeceras de seguridad, cookie de sesión y error 404 sin detalles.
 13. Uploads: tamaño, dimensiones, contenido real y path traversal.
+14. Token CSRF estable entre requests autenticados.
 
-La suite de integración se completó en el Slice 8.
+La suite de integración se completó en el Slice 8; el test de CSRF se agregó al corregir la demo.
 
 ## Estructura
 

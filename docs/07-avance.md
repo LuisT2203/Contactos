@@ -439,6 +439,21 @@ En el test de login, el valor de la cookie CSRF no es el mismo que el hidden inp
 
 - `8923e82` — `feat: containerize app and prepare delivery package`.
 
+## Corrección post-Slice 9 — CSRF en la demo
+
+La demo rechazaba con 403 el cambio de foto y el logout. El diagnóstico mostró que la cookie `XSRF-TOKEN` cambiaba en cada request: `JwtAuthenticationFilter` seteaba la autenticación y `SessionManagementFilter` la trataba como un login nuevo, ejecutando `CsrfAuthenticationStrategy`.
+
+**Corrección:**
+
+- `SecurityConfig` configura `RequestAttributeSecurityContextRepository`.
+- `JwtAuthenticationFilter` guarda el `SecurityContext` en ese repositorio después de autenticar.
+- Test nuevo: `deberiaMantenerElTokenCsrfEntreRequests`.
+- Verificación local: el hash de `XSRF-TOKEN` queda igual entre GETs; logout devuelve 302 a `/login?logout`.
+
+**Commit:** `c193efc` — `fix: keep csrf token stable across jwt requests`.
+
+La VPS debe redeployar este commit desde GitHub para tomar la corrección.
+
 ## Próximo paso
 
 Cierre: revisar el ZIP y, si hay acceso al VPS, completar el despliegue y la verificación post-deploy de `docs/05`.

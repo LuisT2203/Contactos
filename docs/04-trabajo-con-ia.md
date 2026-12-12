@@ -144,6 +144,12 @@ El ZIP se genera con `git archive` desde el commit final, así que no incluye `.
 
 No se desplegó en el VPS: el dominio no resolvía y no había acceso SSH ni credenciales de Easypanel en el entorno. Quedó documentado en `docs/05` con la lista de verificación pendiente; no se inventó un resultado de deploy.
 
+### 21. Corrección de CSRF en producción
+
+La demo en VPS devolvía 403 al cambiar una foto y al cerrar sesión. Se reprodujo en el navegador y se midió que el hash de `XSRF-TOKEN` cambiaba en cada GET. La causa era que `JwtAuthenticationFilter` seteaba la autenticación en cada request y `SessionManagementFilter` la interpretaba como un login nuevo, ejecutando `CsrfAuthenticationStrategy`. La página quedaba con un hidden token y la respuesta con otra cookie.
+
+Se configuró `RequestAttributeSecurityContextRepository` en `SecurityConfig` y el filtro JWT guarda ahí el `SecurityContext` después de autenticar. El token CSRF deja de rotar en cada request. Se agregó `deberiaMantenerElTokenCsrfEntreRequests`; la suite pasó a 37 tests. En local, el hash quedó estable y el logout respondió 302 a `/login?logout`. Queda pendiente redeployar el commit en la VPS.
+
 ## Qué propuso el agente y qué se corrigió o descartó
 
 | Propuesta | Resultado |
@@ -227,6 +233,7 @@ mvn -q -DskipTests package
 18. MockMvc no reproduce el error dispatch del contenedor; para probar la página de error hay que pedir `/error` con `Accept: text/html` y los atributos de status.
 19. `git archive` produce un ZIP limpio solo con archivos versionados; es más confiable que copiar carpetas a mano.
 20. Un healthcheck de app sin Actuator puede usar `curl` contra `/login`, pero hay que instalar `curl` en la imagen runtime.
+21. Un filtro JWT que setea la autenticación en cada request puede hacer que `SessionManagementFilter` ejecute `CsrfAuthenticationStrategy` en cada request; guardar el contexto en un `SecurityContextRepository` estable evita la rotación.
 
 ## Pendiente de completar durante la implementación
 
