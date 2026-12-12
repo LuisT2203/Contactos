@@ -137,6 +137,19 @@ Abrir `http://localhost:8080`.
 
 Cambiar estas credenciales en cualquier despliegue real. El seed solo crea datos ficticios.
 
+### Crear otro usuario de prueba
+
+El seed ya crea `admin@demo.local`. Para crear otro usuario con la misma contraseña demo, copiá el hash existente:
+
+```sql
+INSERT IGNORE INTO usuario (nombre, email, password_hash, token_version, creado_en)
+SELECT 'Prueba', 'prueba@demo.local', password_hash, 0, NOW(6)
+FROM usuario
+WHERE email = 'admin@demo.local';
+```
+
+En un despliegue real, generá un hash BCrypt strength 12 propio y no reutilices la contraseña demo. La aplicación no tiene registro público: los usuarios se crean por SQL o por el seed.
+
 ## Tests
 
 ```bash
