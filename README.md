@@ -4,7 +4,7 @@ Monolito web para que una pequeña empresa gestione sus clientes y proveedores, 
 
 **Demo:** pendiente de despliegue en `https://contactos.terandigital.com`.
 
-**Estado:** Slice 0 (documentación), Slice 0.5 (diseño con Stitch) y Slice 1 (esqueleto Spring Boot + MySQL) completados. Próximo: modelo de dominio y esquema.
+**Estado:** Slice 0 (documentación), Slice 0.5 (diseño con Stitch), Slice 1 (esqueleto Spring Boot + MySQL) y Slice 2 (dominio, esquema y seed) completados. Próximo: login con JWT en cookie y CSRF.
 
 ## Stack
 
@@ -144,6 +144,7 @@ Los tests de integración cubren:
 
 ```text
 src/main/java/com/terandigital/contactos/
+  bootstrap/     Seed de datos ficticios
   config/        Seguridad, JWT, CSRF, beans
   controller/    Vistas y formularios
   dto/           Formularios y validaciones

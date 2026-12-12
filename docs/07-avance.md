@@ -6,8 +6,8 @@
 |---|---|---|---|
 | 0 | Documento único por tipo, reglas, decisiones y plan | Completado | `358b652` |
 | 0.5 | Referencia visual con Stitch, 5 screenshots y `docs/06` | Completado | `ae7773d` |
-| 1 | Esqueleto Spring Boot, MySQL, portada y test de contexto | Completado | `chore: bootstrap Spring Boot monolith` |
-| 2 | Dominio, esquema completo y seed | Pendiente | — |
+| 1 | Esqueleto Spring Boot, MySQL, portada y test de contexto | Completado y aprobado | `872c406` |
+| 2 | Dominio, esquema completo y seed | Completado | `b3f474f` + `feat: seed demo contacts with generated avatars` |
 | 3 | Login/logout con JWT en cookie y CSRF | Pendiente | — |
 | 4 | Revocación con versión de token | Pendiente | — |
 | 5 | Lista, búsqueda, filtros, paginación y detalle | Pendiente | — |
@@ -15,6 +15,10 @@
 | 7 | Archivar/restaurar | Pendiente | — |
 | 8 | Tests de integración y hardening | Pendiente | — |
 | 9 | Docker, despliegue y ZIP | Pendiente | — |
+
+## Validación humana
+
+- **Slice 1:** revisado y aprobado manualmente por Luis el **2026-12-11**. Autorizó continuar con el Slice 2. Commit verificado: `872c406`.
 
 ## Slice 0 — Documentación
 
@@ -83,6 +87,59 @@
 - El MySQL de Docker queda corriendo en 3308 para las próximas tandas.
 - No se usaron datos reales.
 
+## Slice 2 — Dominio, esquema y seed
+
+### Modelo
+
+- Enums: `TipoDocumento` (`DNI`, `CE`, `PASAPORTE`, `DOCUMENTO_UNICO`), `TipoTelefono` (`CELULAR`, `FIJO`) y `TipoContacto` (`CLIENTE`, `PROVEEDOR`).
+- `Persona` abstracta con `@Inheritance(JOINED)`, discriminador `tipo` y unicidad `(tipo_documento, numero_documento)`.
+- `Cliente` con `preferencias`; `Proveedor` con `empresa` y `productos_servicios`.
+- `Telefono` y `Correo` como hijos de `Persona`, con cascade y unicidad por persona.
+- `Usuario` separado de `Persona`, con `token_version`.
+- Repositorios: `UsuarioRepository` y `PersonaRepository`; este último incluye búsquedas por documento, archivados y `JpaSpecificationExecutor` para el Slice 5.
+
+### Esquema
+
+- `schema.sql` completo con 6 tablas: `usuario`, `persona`, `cliente`, `proveedor`, `telefono` y `correo`.
+- Timestamps con `DATETIME(6)` para coincidir con el mapeo de `LocalDateTime` de Hibernate.
+- Unique de documento, unique de teléfono/correo por persona y FKs con `ON DELETE CASCADE`.
+- `data.sql` inserta el usuario demo de forma idempotente (`INSERT IGNORE`).
+- Usuario demo: `admin@demo.local` / `Admin123!` (hash BCrypt strength 12 generado localmente).
+
+### Seed
+
+- `DemoDataSeeder` corre solo con `CONTACTOS_SEED_DEMO_DATA=true` y fuera del perfil `test`.
+- Si ya hay contactos, no hace nada.
+- Crea 6 contactos ficticios: 3 clientes y 3 proveedores.
+- Incluye DNI y CE para demostrar el documento único por tipo.
+- Un proveedor tiene celular y fijo; el resto, celular.
+- Genera 6 avatares JPEG con iniciales en `uploads/`; no se meten binarios en el repositorio.
+- Total verificado: 6 personas, 7 teléfonos, 6 correos, 6 fotos.
+
+### Tests
+
+- `ContactosApplicationTests` — contexto y `GET /` con HTTP 200.
+- `PersonaRepositoryTest` — guarda un cliente con teléfono/correo y rechaza documento duplicado.
+- Resultado: **3 tests, 0 failures, BUILD SUCCESS**.
+
+### Verificación con MySQL
+
+- Se reinició el volumen de Docker para que `schema.sql` cree las tablas nuevas.
+- `docker compose up -d --wait db` → `contactos-db` **healthy** en `localhost:3308`.
+- App con perfil default → **HTTP 200** en `http://localhost:8080/`.
+- Hibernate `validate` pasó contra MySQL.
+- Consultas verificadas:
+  - `persona`: 6 (3 `CLIENTE`, 3 `PROVEEDOR`).
+  - `telefono`: 7.
+  - `correo`: 6.
+  - `usuario`: 1.
+- `uploads/`: 6 archivos `seed-*.jpg`.
+- La app quedó detenida; MySQL sigue corriendo.
+
+### Incidente
+
+- El `usuario.creado_en` del Slice 1 era `DATETIME` sin precisión. Al agregar `LocalDateTime`, Hibernate espera `DATETIME(6)`. Como `CREATE TABLE IF NOT EXISTS` no altera una tabla existente, se reinició el volumen de Docker. En producción, un cambio así requiere migración.
+
 ## Próximo paso
 
-Slice 2: entidades `Usuario`, `Persona`, `Cliente`, `Proveedor`, `Telefono`, `Correo` y `TipoDocumento`; repositorios; esquema completo; `data.sql` con usuario demo; seed de 6 contactos ficticios con avatares generados.
+Slice 3: reemplazar `SecurityConfig` por JWT en cookie `HttpOnly`, CSRF, login/logout y rutas protegidas. El usuario demo ya existe en `data.sql`.

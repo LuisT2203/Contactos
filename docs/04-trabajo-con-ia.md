@@ -92,6 +92,10 @@ El autor pidió usar Stitch por MCP. El agente autenticó el servidor, revisó u
 
 El autor decidió no agregar dashboard ni CSV. El foco queda en CRUD, búsqueda, filtros, paginación, subtipos, documento único, borrado lógico, 6 tests y demo. Las ideas descartadas quedan en “mejoras futuras”.
 
+### 12. Modelo, seed y validación humana (Slice 2)
+
+El autor revisó y aprobó manualmente el Slice 1 y autorizó continuar con el Slice 2. Se implementaron las entidades `Persona`, `Cliente`, `Proveedor`, `Telefono`, `Correo` y `Usuario`, los enums de documento/teléfono/tipo de contacto, los repositorios y el esquema completo. La validación de Hibernate exigió `DATETIME(6)` y se reinició el volumen de Docker para recrear las tablas. Se agregó `PersonaRepositoryTest` para persistencia y documento duplicado. El seed generó 6 contactos ficticios y 6 avatares; se verificó contra MySQL en 3308: 6 personas (3/3), 7 teléfonos, 6 correos, 1 usuario.
+
 ## Qué propuso el agente y qué se corrigió o descartó
 
 | Propuesta | Resultado |
