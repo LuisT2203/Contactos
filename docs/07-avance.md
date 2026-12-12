@@ -13,7 +13,7 @@
 | 4 | Revocación con versión de token | Completado | `bbb4315` |
 | 5 | Lista, búsqueda, filtros, paginación y detalle | Completado | `d081851` |
 | 6 | Alta/edición, validadores y foto | Completado | `4daac83` |
-| 7 | Archivar/restaurar | Completado | — |
+| 7 | Archivar/restaurar | Completado | `7936c71` |
 | 8 | Tests de integración y hardening | Pendiente | — |
 | 9 | Docker, despliegue y ZIP | Pendiente | — |
 
@@ -27,7 +27,7 @@
 - **Slice 5:** implementado con esa autorización. Lista, búsqueda, filtros, paginación, detalle y foto autenticada verificados en navegador. Commit: `d081851`.
 - **Slice 5 revisado:** aprobado manualmente por Luis el **2026-12-11**; autorizó continuar con el Slice 6.
 - **Slice 6:** implementado con esa autorización. Alta de cliente/proveedor con foto, edición sin cambiar el tipo, validadores de documento/teléfono y errores de negocio verificados en navegador. Commit: `4daac83`.
-- **Slice 7:** implementado tras la autorización para continuar. Archivar/restaurar, listado de archivados, bloqueo de edición y conservación de documento/correo verificados en navegador. Commit: pendiente de registrar.
+- **Slice 7:** implementado tras la autorización para continuar. Archivar/restaurar, listado de archivados, bloqueo de edición y conservación de documento/correo verificados en navegador. Commit: `7936c71`.
 
 ## Slice 0 — Documentación
 
@@ -355,7 +355,7 @@ En el test de login, el valor de la cookie CSRF no es el mismo que el hidden inp
 
 ### Commit
 
-- Pendiente de registrar.
+- `7936c71` — `feat: archive and restore contacts`.
 
 ## Próximo paso
 
