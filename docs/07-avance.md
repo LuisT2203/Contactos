@@ -9,7 +9,7 @@
 | 1 | Esqueleto Spring Boot, MySQL, portada y test de contexto | Completado y aprobado | `872c406` |
 | 2 | Dominio, esquema completo y seed | Completado y aprobado | `b3f474f` + `6c71b64` |
 | 2.1 | Correo único global | Completado | `23aef73` |
-| 3 | Login/logout con JWT en cookie y CSRF | Completado | `feat: add JWT cookie authentication and CSRF` |
+| 3 | Login/logout con JWT en cookie y CSRF | Completado | `abaea1f` |
 | 4 | Revocación con versión de token | Pendiente | — |
 | 5 | Lista, búsqueda, filtros, paginación y detalle | Pendiente | — |
 | 6 | Alta/edición, validadores y foto | Pendiente | — |
@@ -21,7 +21,7 @@
 
 - **Slice 1:** revisado y aprobado manualmente por Luis el **2026-12-11**. Autorizó continuar con el Slice 2. Commit verificado: `872c406`.
 - **Slice 2:** revisado y aprobado manualmente por Luis el **2026-12-11**. Autorizó continuar con el Slice 3. En esa revisión se cuestionó la unicidad del correo y se aprobó el cambio a unique global (Slice 2.1).
-- **Slice 3:** implementado con esa autorización. Login y logout verificados en navegador; el `SecurityConfig` temporal fue reemplazado por JWT en cookie y CSRF.
+- **Slice 3:** implementado con esa autorización. Login y logout verificados en navegador; el `SecurityConfig` temporal fue reemplazado por JWT en cookie y CSRF. Commit: `abaea1f`.
 
 ## Slice 0 — Documentación
 
