@@ -432,7 +432,7 @@ En el test de login, el valor de la cookie CSRF no es el mismo que el hidden inp
 - Contenedor corriendo como usuario no root.
 - `docker compose config --quiet` → OK.
 - `.\mvnw.cmd test` → **36 tests, 0 failures**; package OK.
-- ZIP de 7,6 MB y 131 entradas, generado con `git archive`; descomprimido en una carpeta limpia y `.\mvnw.cmd test` desde ahí → **36 tests, 0 failures**.
+- ZIP de 7,7 MB y 131 entradas, generado con `git archive`; descomprimido en una carpeta limpia y `.\mvnw.cmd test` desde ahí → **36 tests, 0 failures**.
 - No se desplegó en VPS: `contactos.terandigital.com` no resolvía y no había credenciales/acceso SSH. No se inventó el resultado.
 
 ### Commit
