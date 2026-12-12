@@ -144,6 +144,27 @@ class ContactosApplicationTests {
     }
 
     @Test
+    void deberiaMantenerElTokenCsrfEntreRequests() throws Exception {
+        MvcResult login = iniciarSesion();
+        Cookie sesion = login.getResponse().getCookie("access_token");
+        assertThat(sesion).isNotNull();
+
+        MvcResult primero = mockMvc.perform(get("/contactos").cookie(sesion))
+                .andExpect(status().isOk())
+                .andReturn();
+        Cookie xsrf = primero.getResponse().getCookie("XSRF-TOKEN");
+        assertThat(xsrf).isNotNull();
+
+        MvcResult segundo = mockMvc.perform(get("/contactos").cookie(sesion, xsrf))
+                .andExpect(status().isOk())
+                .andReturn();
+        Cookie xsrfNuevo = segundo.getResponse().getCookie("XSRF-TOKEN");
+        if (xsrfNuevo != null) {
+            assertThat(xsrfNuevo.getValue()).isEqualTo(xsrf.getValue());
+        }
+    }
+
+    @Test
     void deberiaRechazarDocumentoDuplicadoDesdeFormulario() throws Exception {
         MvcResult login = iniciarSesion();
         Cookie sesion = login.getResponse().getCookie("access_token");
