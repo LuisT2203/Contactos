@@ -167,7 +167,7 @@ Excluye por construcción:
 - `target/`.
 - El enunciado `.docx`.
 
-Verificación: se descomprime en una carpeta limpia, se ejecuta `mvn test` y se comprueba que el ZIP no supere 100 MB.
+Verificación: se descomprime en una carpeta limpia, se ejecuta `mvn test` y se comprueba que el ZIP no supere 100 MB. Resultado del Slice 9: **7,6 MB, 131 entradas, 36 tests pasando desde la copia limpia**.
 
 ## Verificación post-deploy
 

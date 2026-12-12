@@ -15,7 +15,7 @@
 | 6 | Alta/edición, validadores y foto | Completado | `4daac83` |
 | 7 | Archivar/restaurar | Completado | `7936c71` |
 | 8 | Tests de integración y hardening | Completado | `e9b39b3` |
-| 9 | Docker, despliegue y ZIP | Docker y ZIP completados; VPS pendiente de acceso | — |
+| 9 | Docker, despliegue y ZIP | Docker y ZIP completados; VPS pendiente de acceso | `8923e82` |
 
 ## Validación humana
 
@@ -29,7 +29,7 @@
 - **Slice 6:** implementado con esa autorización. Alta de cliente/proveedor con foto, edición sin cambiar el tipo, validadores de documento/teléfono y errores de negocio verificados en navegador. Commit: `4daac83`.
 - **Slice 7:** implementado tras la autorización para continuar. Archivar/restaurar, listado de archivados, bloqueo de edición y conservación de documento/correo verificados en navegador. Commit: `7936c71`.
 - **Slice 8:** implementado con la autorización para continuar. Matriz de integración completa, tests de uploads y seguridad, página de error propia y cabeceras de hardening verificadas. Commit: `e9b39b3`.
-- **Slice 9:** Docker y ZIP implementados con la autorización para continuar. La demo en VPS quedó pendiente: no había DNS, SSH ni credenciales de Easypanel. Commit: pendiente de registrar.
+- **Slice 9:** Docker y ZIP implementados con la autorización para continuar. La demo en VPS quedó pendiente: no había DNS, SSH ni credenciales de Easypanel. Commit: `8923e82`.
 
 ## Slice 0 — Documentación
 
@@ -432,12 +432,12 @@ En el test de login, el valor de la cookie CSRF no es el mismo que el hidden inp
 - Contenedor corriendo como usuario no root.
 - `docker compose config --quiet` → OK.
 - `.\mvnw.cmd test` → **36 tests, 0 failures**; package OK.
-- ZIP descomprimido en una carpeta limpia; `mvnw.cmd test` desde la copia → pendiente de ejecutar antes de cerrar el commit.
+- ZIP de 7,6 MB y 131 entradas, generado con `git archive`; descomprimido en una carpeta limpia y `.\mvnw.cmd test` desde ahí → **36 tests, 0 failures**.
 - No se desplegó en VPS: `contactos.terandigital.com` no resolvía y no había credenciales/acceso SSH. No se inventó el resultado.
 
 ### Commit
 
-- Pendiente de registrar.
+- `8923e82` — `feat: containerize app and prepare delivery package`.
 
 ## Próximo paso
 
