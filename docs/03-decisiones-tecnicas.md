@@ -188,7 +188,7 @@ Este documento registra las decisiones que afectan el diseño, las alternativas 
 
 **Decisión:** borrado lógico simple.
 
-**Consecuencias:** el documento sigue único y un contacto archivado bloquea la creación de otro con el mismo tipo + número; el error sugiere restaurarlo. No hay purga desde la UI. El costo es un filtro extra en las consultas y un estado más que probar.
+**Consecuencias:** el documento y el correo siguen únicos y un contacto archivado bloquea la creación de otro con el mismo documento o correo; el error sugiere restaurarlo. No hay purga desde la UI. El costo es un filtro extra en las consultas y un estado más que probar. Implementado en el Slice 7 con `archivado_en`, toggle “Ver archivados” y acciones de archivar/restaurar.
 
 ## D13 — Usuario semilla, sin registro público
 

@@ -13,7 +13,7 @@
 | 4 | Revocación con versión de token | Completado | `bbb4315` |
 | 5 | Lista, búsqueda, filtros, paginación y detalle | Completado | `d081851` |
 | 6 | Alta/edición, validadores y foto | Completado | `4daac83` |
-| 7 | Archivar/restaurar | Pendiente | — |
+| 7 | Archivar/restaurar | Completado | — |
 | 8 | Tests de integración y hardening | Pendiente | — |
 | 9 | Docker, despliegue y ZIP | Pendiente | — |
 
@@ -27,6 +27,7 @@
 - **Slice 5:** implementado con esa autorización. Lista, búsqueda, filtros, paginación, detalle y foto autenticada verificados en navegador. Commit: `d081851`.
 - **Slice 5 revisado:** aprobado manualmente por Luis el **2026-12-11**; autorizó continuar con el Slice 6.
 - **Slice 6:** implementado con esa autorización. Alta de cliente/proveedor con foto, edición sin cambiar el tipo, validadores de documento/teléfono y errores de negocio verificados en navegador. Commit: `4daac83`.
+- **Slice 7:** implementado tras la autorización para continuar. Archivar/restaurar, listado de archivados, bloqueo de edición y conservación de documento/correo verificados en navegador. Commit: pendiente de registrar.
 
 ## Slice 0 — Documentación
 
@@ -320,6 +321,42 @@ En el test de login, el valor de la cookie CSRF no es el mismo que el hidden inp
 
 - `4daac83` — `feat: create and edit contacts with photo upload`.
 
+## Slice 7 — Archivar y restaurar contactos
+
+### Implementación
+
+- `ContactoService.archivar` setea `archivado_en`; `restaurar` lo limpia. Son idempotentes y devuelven 404 si el contacto no existe.
+- `POST /contactos/{id}/archivar` y `POST /contactos/{id}/restaurar` en `ContactoController`, con flash “Contacto archivado.” y “Contacto restaurado.”.
+- `detalle.html`:
+  - botón “Archivar” o “Restaurar” como formulario POST con CSRF;
+  - banner de archivado con el aviso de documento/correo reservados;
+  - fila “Archivado” con la fecha;
+  - “Editar” deshabilitado para archivados.
+- `lista.html`: acciones “Archivar” y “Restaurar” habilitadas; los archivados se ven en el toggle “Ver archivados”.
+- `Persona.getArchivadoEnTexto` para mostrar la fecha con el mismo formato que creado/actualizado.
+- Estilos `.inline-form` y `.action-button` para que los formularios de acción se vean como enlaces sin romper el layout.
+- El documento y el correo siguen únicos: las validaciones de alta ya consultan también los archivados.
+
+### Verificación
+
+- `.\mvnw.cmd test` → **21 tests, 0 failures, BUILD SUCCESS**.
+  - `deberiaArchivarYRestaurarContacto` cubre archivar, exclusión de la lista principal, aparición en archivados, bloqueo de edición, restauración y vuelta a la lista.
+  - El test usa el token CSRF real del formulario y el cookie `XSRF-TOKEN`, no un token de prueba.
+- Navegador con el contacto ficticio Carlos Alberto Mendoza Vargas:
+  - archivar desde el detalle → redirección a `/contactos`, flash “Contacto archivado.” y contacto fuera de la lista;
+  - `/contactos?archivados=true` → contacto visible y reversible;
+  - detalle archivado → banner, badge, fecha de archivado y “Editar” deshabilitado;
+  - restaurar → vuelve al detalle con “Contacto restaurado.”, sin banner, con “Editar” habilitado;
+  - la lista principal vuelve a mostrar los 6 contactos.
+- Capturas:
+  - `docs/design/15-archivados-slice7.png`
+  - `docs/design/16-detalle-archivado.png`
+- App detenida; MySQL sigue corriendo. La base quedó con 6 contactos y 0 archivados.
+
+### Commit
+
+- Pendiente de registrar.
+
 ## Próximo paso
 
-Slice 7: archivar y restaurar contactos, con bloqueo de edición para archivados y documento/correo que siguen ocupados.
+Slice 8: tests de integración y hardening.

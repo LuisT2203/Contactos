@@ -660,6 +660,25 @@ h1 {
     font-size: .8rem;
 }
 
+.inline-form {
+    display: inline;
+    margin: 0;
+}
+
+.actions .inline-form,
+.detail-actions .inline-form {
+    display: flex;
+    margin: 0;
+}
+
+.action-button {
+    border: 0;
+    background: transparent;
+    padding: 0;
+    font: inherit;
+    cursor: pointer;
+}
+
 .action-link {
     color: var(--accent);
     font-weight: 600;

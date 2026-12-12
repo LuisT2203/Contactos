@@ -12,7 +12,7 @@
 
     <div class="archived-banner" th:if="${contacto.archivado}">
         Este contacto está archivado. Su documento y su correo siguen reservados.
-        La restauración llega en la próxima tanda.
+        Restauralo para volver a editarlo.
     </div>
 
     <section class="detail-header">
@@ -35,9 +35,14 @@
                th:href="@{/contactos/{id}/editar(id=${contacto.id})}">Editar</a>
             <span th:if="${contacto.archivado}" class="btn btn-primary disabled"
                   aria-disabled="true">Editar</span>
-            <span class="btn btn-ghost disabled" aria-disabled="true"
-                  title="Disponible en la próxima tanda"
-                  th:text="${contacto.archivado ? 'Restaurar' : 'Archivar'}">Archivar</span>
+            <form th:if="${!contacto.archivado}" class="inline-form" method="post"
+                  th:action="@{/contactos/{id}/archivar(id=${contacto.id})}">
+                <button class="btn btn-ghost" type="submit">Archivar</button>
+            </form>
+            <form th:if="${contacto.archivado}" class="inline-form" method="post"
+                  th:action="@{/contactos/{id}/restaurar(id=${contacto.id})}">
+                <button class="btn btn-ghost" type="submit">Restaurar</button>
+            </form>
         </div>
     </section>
 
@@ -53,6 +58,8 @@
                 <dd th:text="${contacto.creadoEnTexto}">01/01/2026 10:00</dd>
                 <dt>Actualizado</dt>
                 <dd th:text="${contacto.actualizadoEnTexto}">01/01/2026 10:00</dd>
+                <dt th:if="${contacto.archivado}">Archivado</dt>
+                <dd th:if="${contacto.archivado}" th:text="${contacto.archivadoEnTexto}">01/01/2026 10:00</dd>
             </dl>
         </section>
 
@@ -100,7 +107,8 @@
         </div>
     </div>
 
-    <p class="detail-note">El archivo y la restauración se completan en la próxima tanda.</p>
+    <p class="detail-note" th:if="${!contacto.archivado}">Al archivar, el contacto deja de aparecer en la lista principal, pero conserva su documento y su correo.</p>
+    <p class="detail-note" th:if="${contacto.archivado}">Restaurado, vuelve a la lista principal y se puede editar.</p>
 </main>
 
 <footer th:replace="~{fragments/layout :: footer}"></footer>

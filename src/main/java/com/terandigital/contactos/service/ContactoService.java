@@ -1,5 +1,6 @@
 package com.terandigital.contactos.service;
 
+import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
@@ -192,6 +193,30 @@ public class ContactoService {
             form.setProductosServicios(proveedor.getProductosServicios());
         }
         return form;
+    }
+
+    @Transactional
+    public void archivar(Long id) {
+        Persona persona = personaRepository.findById(id)
+                .orElseThrow(() -> new ResponseStatusException(
+                        HttpStatus.NOT_FOUND, "Contacto no encontrado"));
+        if (persona.isArchivado()) {
+            return;
+        }
+        persona.setArchivadoEn(LocalDateTime.now());
+        personaRepository.save(persona);
+    }
+
+    @Transactional
+    public void restaurar(Long id) {
+        Persona persona = personaRepository.findById(id)
+                .orElseThrow(() -> new ResponseStatusException(
+                        HttpStatus.NOT_FOUND, "Contacto no encontrado"));
+        if (!persona.isArchivado()) {
+            return;
+        }
+        persona.setArchivadoEn(null);
+        personaRepository.save(persona);
     }
 
     private void normalizar(ContactoForm form) {

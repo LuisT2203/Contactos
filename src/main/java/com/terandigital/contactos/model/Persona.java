@@ -237,4 +237,9 @@ public abstract class Persona {
     public String getActualizadoEnTexto() {
         return actualizadoEn == null ? "" : actualizadoEn.format(FORMATO_FECHA);
     }
+
+    @Transient
+    public String getArchivadoEnTexto() {
+        return archivadoEn == null ? "" : archivadoEn.format(FORMATO_FECHA);
+    }
 }

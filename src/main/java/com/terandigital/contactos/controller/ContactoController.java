@@ -109,6 +109,20 @@ public class ContactoController {
         }
     }
 
+    @PostMapping("/{id}/archivar")
+    public String archivar(@PathVariable Long id, RedirectAttributes redirect) {
+        contactoService.archivar(id);
+        redirect.addFlashAttribute("mensaje", "Contacto archivado.");
+        return "redirect:/contactos";
+    }
+
+    @PostMapping("/{id}/restaurar")
+    public String restaurar(@PathVariable Long id, RedirectAttributes redirect) {
+        contactoService.restaurar(id);
+        redirect.addFlashAttribute("mensaje", "Contacto restaurado.");
+        return "redirect:/contactos/" + id;
+    }
+
     private String formulario(ContactoForm form, boolean edicion, Long id, Model model) {
         model.addAttribute("form", form);
         model.addAttribute("edicion", edicion);

@@ -2,6 +2,7 @@ package com.terandigital.contactos;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.containsString;
+import static org.hamcrest.Matchers.not;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
@@ -22,7 +23,10 @@ import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
 
+import com.terandigital.contactos.model.Cliente;
+import com.terandigital.contactos.model.TipoDocumento;
 import com.terandigital.contactos.model.Usuario;
+import com.terandigital.contactos.repository.PersonaRepository;
 import com.terandigital.contactos.repository.UsuarioRepository;
 
 import jakarta.servlet.http.Cookie;
@@ -40,6 +44,9 @@ class ContactosApplicationTests {
 
     @Autowired
     private UsuarioRepository usuarioRepository;
+
+    @Autowired
+    private PersonaRepository personaRepository;
 
     @Autowired
     private PasswordEncoder passwordEncoder;
@@ -120,6 +127,82 @@ class ContactosApplicationTests {
         assertThat(sesionNueva).isNotNull();
         mockMvc.perform(get("/").cookie(sesionNueva))
                 .andExpect(status().isOk());
+    }
+
+    @Test
+    void deberiaArchivarYRestaurarContacto() throws Exception {
+        Cliente cliente = personaRepository.saveAndFlush(new Cliente(
+                "Contacto", "Archivable", TipoDocumento.DNI, "70000123", "test.jpg", null));
+
+        try {
+            MvcResult login = iniciarSesion();
+            Cookie sesion = login.getResponse().getCookie("access_token");
+            assertThat(sesion).isNotNull();
+
+            mockMvc.perform(get("/contactos").cookie(sesion))
+                    .andExpect(status().isOk())
+                    .andExpect(content().string(containsString("Contacto Archivable")));
+
+            MvcResult detalle = mockMvc.perform(get("/contactos/" + cliente.getId()).cookie(sesion))
+                    .andExpect(status().isOk())
+                    .andExpect(content().string(containsString("Archivar")))
+                    .andReturn();
+            CsrfForm csrfArchivar = csrfDe(detalle);
+
+            mockMvc.perform(post("/contactos/" + cliente.getId() + "/archivar")
+                            .cookie(sesion, csrfArchivar.cookie())
+                            .param("_csrf", csrfArchivar.token()))
+                    .andExpect(status().is3xxRedirection())
+                    .andExpect(redirectedUrl("/contactos"));
+
+            assertThat(personaRepository.findById(cliente.getId()).orElseThrow().isArchivado()).isTrue();
+            assertThat(personaRepository.existsByTipoDocumentoAndNumeroDocumento(
+                    TipoDocumento.DNI, "70000123")).isTrue();
+
+            mockMvc.perform(get("/contactos").cookie(sesion))
+                    .andExpect(status().isOk())
+                    .andExpect(content().string(not(containsString("Contacto Archivable"))));
+
+            mockMvc.perform(get("/contactos?archivados=true").cookie(sesion))
+                    .andExpect(status().isOk())
+                    .andExpect(content().string(containsString("Contacto Archivable")));
+
+            mockMvc.perform(get("/contactos/" + cliente.getId() + "/editar").cookie(sesion))
+                    .andExpect(status().is3xxRedirection())
+                    .andExpect(redirectedUrl("/contactos/" + cliente.getId()));
+
+            MvcResult detalleArchivado = mockMvc.perform(
+                            get("/contactos/" + cliente.getId()).cookie(sesion))
+                    .andExpect(status().isOk())
+                    .andExpect(content().string(containsString("Restaurar")))
+                    .andReturn();
+            CsrfForm csrfRestaurar = csrfDe(detalleArchivado);
+
+            mockMvc.perform(post("/contactos/" + cliente.getId() + "/restaurar")
+                            .cookie(sesion, csrfRestaurar.cookie())
+                            .param("_csrf", csrfRestaurar.token()))
+                    .andExpect(status().is3xxRedirection())
+                    .andExpect(redirectedUrl("/contactos/" + cliente.getId()));
+
+            assertThat(personaRepository.findById(cliente.getId()).orElseThrow().isArchivado()).isFalse();
+
+            mockMvc.perform(get("/contactos/" + cliente.getId() + "/editar").cookie(sesion))
+                    .andExpect(status().isOk())
+                    .andExpect(content().string(containsString("Archivable")));
+        } finally {
+            personaRepository.deleteById(cliente.getId());
+        }
+    }
+
+    private CsrfForm csrfDe(MvcResult result) throws Exception {
+        Cookie cookie = result.getResponse().getCookie("XSRF-TOKEN");
+        assertThat(cookie).isNotNull();
+        Matcher matcher = CSRF_INPUT.matcher(result.getResponse().getContentAsString());
+        assertThat(matcher.find()).isTrue();
+        return new CsrfForm(cookie, matcher.group(1));
+    }
+
+    private record CsrfForm(Cookie cookie, String token) {
     }
 
     private MvcResult iniciarSesion() throws Exception {

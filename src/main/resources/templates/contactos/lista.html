@@ -92,10 +92,14 @@
                         <a class="action-link" th:href="@{/contactos/{id}(id=${contacto.id})}">Ver</a>
                         <a class="action-link" th:if="${!contacto.archivado}"
                            th:href="@{/contactos/{id}/editar(id=${contacto.id})}">Editar</a>
-                        <span class="action-disabled" th:if="${!contacto.archivado}"
-                              title="Disponible en la próxima tanda">Archivar</span>
-                        <span class="action-disabled" th:if="${contacto.archivado}"
-                              title="Disponible en la próxima tanda">Restaurar</span>
+                        <form th:if="${!contacto.archivado}" class="inline-form" method="post"
+                              th:action="@{/contactos/{id}/archivar(id=${contacto.id})}">
+                            <button class="action-link action-button" type="submit">Archivar</button>
+                        </form>
+                        <form th:if="${contacto.archivado}" class="inline-form" method="post"
+                              th:action="@{/contactos/{id}/restaurar(id=${contacto.id})}">
+                            <button class="action-link action-button" type="submit">Restaurar</button>
+                        </form>
                     </div>
                 </td>
             </tr>

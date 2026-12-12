@@ -120,6 +120,12 @@ Apareció un problema real: el POST multipart devolvía 403 porque Spring Securi
 
 Verificación en navegador: errores por formulario vacío, alta de cliente con foto 400×400, edición con un fijo nuevo, rechazo de correo duplicado sin perder datos y capturas `12` a `14`. Total: 20 tests pasando.
 
+### 18. Archivar y restaurar (Slice 7)
+
+Se habilitó el borrado lógico. `ContactoService.archivar` setea `archivado_en` y `restaurar` lo limpia; ambos son idempotentes. La lista principal excluye archivados y el toggle “Ver archivados” los muestra. El detalle muestra banner, badge y fecha de archivado, bloquea “Editar” y ofrece “Restaurar”. Las acciones son formularios POST con CSRF, no enlaces GET, para que no se disparen por prefetch ni por un enlace accidental.
+
+El test `deberiaArchivarYRestaurarContacto` usa el token CSRF real renderizado y el cookie `XSRF-TOKEN`; en el camino apareció que el postprocessor `csrf()` de Spring Security dejaba un estado que rompía el test siguiente, así que se prefirió el flujo real de formulario. Total: 21 tests pasando. La verificación en navegador confirmó archivar, listar archivados, bloquear edición y restaurar.
+
 ## Qué propuso el agente y qué se corrigió o descartó
 
 | Propuesta | Resultado |
@@ -198,6 +204,7 @@ mvn -q -DskipTests package
 13. Para buscar dentro de colecciones, `EXISTS` evita duplicados; con `open-in-view=false`, inicializar las colecciones en el servicio es obligatorio.
 14. Un formulario multipart necesita que el contenedor parsee el cuerpo antes de Spring Security; sin `MultipartFilter`, el CSRF falla con 403 aunque el hidden input esté presente.
 15. Validar el content type no alcanza para una foto: hay que leer el contenido real, verificar dimensiones y re-codificar para descartar archivos disfrazados.
+16. Archivar y restaurar son cambios de estado: van por POST con CSRF, no por enlaces GET.
 
 ## Pendiente de completar durante la implementación
 
