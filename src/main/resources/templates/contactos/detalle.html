@@ -5,6 +5,9 @@
 <header th:replace="~{fragments/layout :: navbar}"></header>
 
 <main class="container-xl page-shell">
+    <div class="alert alert-success" role="alert" th:if="${mensaje}" th:text="${mensaje}"></div>
+    <div class="alert alert-danger" role="alert" th:if="${error}" th:text="${error}"></div>
+
     <a class="back-link" th:href="@{/contactos}">← Volver a contactos</a>
 
     <div class="archived-banner" th:if="${contacto.archivado}">
@@ -28,8 +31,10 @@
             </div>
         </div>
         <div class="detail-actions">
-            <span class="btn btn-primary disabled" aria-disabled="true"
-                  title="Disponible en la próxima tanda">Editar</span>
+            <a th:if="${!contacto.archivado}" class="btn btn-primary"
+               th:href="@{/contactos/{id}/editar(id=${contacto.id})}">Editar</a>
+            <span th:if="${contacto.archivado}" class="btn btn-primary disabled"
+                  aria-disabled="true">Editar</span>
             <span class="btn btn-ghost disabled" aria-disabled="true"
                   title="Disponible en la próxima tanda"
                   th:text="${contacto.archivado ? 'Restaurar' : 'Archivar'}">Archivar</span>
@@ -95,7 +100,7 @@
         </div>
     </div>
 
-    <p class="detail-note">La edición, el archivo y la foto se completan en las próximas tandas.</p>
+    <p class="detail-note">El archivo y la restauración se completan en la próxima tanda.</p>
 </main>
 
 <footer th:replace="~{fragments/layout :: footer}"></footer>

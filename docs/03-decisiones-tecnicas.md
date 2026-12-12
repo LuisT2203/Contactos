@@ -27,6 +27,7 @@ Este documento registra las decisiones que afectan el diseño, las alternativas 
 | D19 | Diseño de referencia con Stitch, implementación propia | Aceptada |
 | D20 | Correo único global | Aceptada |
 | D21 | Lectura con Specification y colecciones inicializadas | Aceptada |
+| D22 | CSRF en formularios multipart con `MultipartFilter` | Aceptada |
 
 ## D01 — Monolito Spring Boot + Thymeleaf
 
@@ -299,6 +300,20 @@ Este documento registra las decisiones que afectan el diseño, las alternativas 
 **Decisión:** `Specification` con subconsultas `EXISTS` para teléfono/correo; `Hibernate.initialize` de las colecciones dentro de la transacción de solo lectura.
 
 **Consecuencias:** no hay filas duplicadas por joins ni `LazyInitializationException` en Thymeleaf. Se agregan algunas consultas por página; con más volumen convendría un DTO de lectura o `@EntityGraph`.
+
+## D22 — CSRF en formularios multipart con `MultipartFilter`
+
+**Contexto:** el formulario de alta/edición envía `multipart/form-data` por la foto. Spring Security valida el CSRF en su cadena de filtros, antes de que Spring MVC parsee el cuerpo multipart. Sin ayuda, el token `_csrf` del formulario no está disponible y el POST devuelve 403.
+
+**Alternativas:**
+
+- Deshabilitar CSRF solo en las rutas de contacto: abre una brecha y rompe la regla del proyecto.
+- Enviar el token por query string: queda en logs e historial; no es aceptable.
+- Registrar `MultipartFilter` antes de la cadena de seguridad: el contenedor parsea el multipart y el parámetro `_csrf` llega al filtro.
+
+**Decisión:** `MultipartConfig` registra `MultipartFilter` con orden `SecurityProperties.DEFAULT_FILTER_ORDER - 1` y el bean `multipartResolver`.
+
+**Consecuencias:** el formulario conserva CSRF normal y la subida funciona. El costo es un parseo temprano del multipart; el límite de tamaño de Spring sigue aplicando. Los tests de MockMvc no ejercitan esta cadena; se verificó en navegador con el POST real.
 
 ## Decisiones del programador y propuestas del agente
 

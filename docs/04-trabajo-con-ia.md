@@ -112,6 +112,14 @@ El autor autorizó el Slice 4. Se agregó el claim `ver` al JWT, el filtro compa
 
 El autor revisó y aprobó el Slice 4 y autorizó el Slice 5. Se agregó la lista con búsqueda, filtros, paginación y detalle. La búsqueda usa `Specification` con subconsultas `EXISTS` para teléfono y correo, evitando duplicados por joins. Las colecciones se inicializan con `Hibernate.initialize` dentro de la transacción de solo lectura porque `open-in-view=false`. La foto se sirve por un controller autenticado con validación de path traversal. Se verificó en navegador: 6 contactos, búsqueda por nombre/teléfono/correo, filtro por tipo, archivados vacío y detalle con foto 400×400. Total: 8 tests pasando.
 
+### 17. Alta y edición con foto (Slice 6)
+
+El autor revisó y aprobó el Slice 5 y autorizó el Slice 6. Se agregó el formulario de alta/edición con 10 filas de teléfono y 10 de correo, validadores de clase (`@DocumentoValido`, `@AtLeastOneContactMethod`), validadores por fila (`@TelefonoPeruano`) y `ContactoService.crear/editar` con normalización, unicidad y reglas de subtipo. La foto se valida por tamaño, tipo declarado, contenido real y dimensiones; se re-codifica a JPEG y se guarda con UUID. Al reemplazarla, se borra la anterior; si falla la persistencia, se borra la nueva.
+
+Apareció un problema real: el POST multipart devolvía 403 porque Spring Security validaba el CSRF antes de parsear el cuerpo. Se registró `MultipartFilter` antes de la cadena de seguridad (`MultipartConfig`) y se verificó en navegador. También se corrigió que las anotaciones `@Pattern` de nombres/apellidos rechazaban los campos vacíos antes de que actuara `@NotBlank`; ahora el patrón acepta vacío y el mensaje de obligatoriedad es el correcto.
+
+Verificación en navegador: errores por formulario vacío, alta de cliente con foto 400×400, edición con un fijo nuevo, rechazo de correo duplicado sin perder datos y capturas `12` a `14`. Total: 20 tests pasando.
+
 ## Qué propuso el agente y qué se corrigió o descartó
 
 | Propuesta | Resultado |
@@ -188,6 +196,8 @@ mvn -q -DskipTests package
 11. En Spring Security 6 el token CSRF del formulario es enmascarado; no coincide con el valor crudo de la cookie `XSRF-TOKEN`.
 12. La versión de token debe compararse en cada request; el cierre de todas las sesiones es una acción explícita, no un efecto del logout normal.
 13. Para buscar dentro de colecciones, `EXISTS` evita duplicados; con `open-in-view=false`, inicializar las colecciones en el servicio es obligatorio.
+14. Un formulario multipart necesita que el contenedor parsee el cuerpo antes de Spring Security; sin `MultipartFilter`, el CSRF falla con 403 aunque el hidden input esté presente.
+15. Validar el content type no alcanza para una foto: hay que leer el contenido real, verificar dimensiones y re-codificar para descartar archivos disfrazados.
 
 ## Pendiente de completar durante la implementación
 

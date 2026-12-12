@@ -5,6 +5,9 @@
 <header th:replace="~{fragments/layout :: navbar}"></header>
 
 <main class="container-xl page-shell">
+    <div class="alert alert-success" role="alert" th:if="${mensaje}" th:text="${mensaje}"></div>
+    <div class="alert alert-danger" role="alert" th:if="${error}" th:text="${error}"></div>
+
     <div class="page-header">
         <div>
             <p class="eyebrow">AGENDA</p>
@@ -16,8 +19,7 @@
             </p>
         </div>
         <div class="page-actions">
-            <span class="btn btn-primary disabled" aria-disabled="true"
-                  title="Disponible en la próxima tanda">Nuevo contacto</span>
+            <a class="btn btn-primary" th:href="@{/contactos/nuevo}">Nuevo contacto</a>
         </div>
     </div>
 
@@ -88,8 +90,8 @@
                 <td>
                     <div class="actions">
                         <a class="action-link" th:href="@{/contactos/{id}(id=${contacto.id})}">Ver</a>
-                        <span class="action-disabled" th:if="${!contacto.archivado}"
-                              title="Disponible en la próxima tanda">Editar</span>
+                        <a class="action-link" th:if="${!contacto.archivado}"
+                           th:href="@{/contactos/{id}/editar(id=${contacto.id})}">Editar</a>
                         <span class="action-disabled" th:if="${!contacto.archivado}"
                               title="Disponible en la próxima tanda">Archivar</span>
                         <span class="action-disabled" th:if="${contacto.archivado}"

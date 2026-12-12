@@ -12,7 +12,7 @@
 | 3 | Login/logout con JWT en cookie y CSRF | Completado | `abaea1f` |
 | 4 | Revocación con versión de token | Completado | `bbb4315` |
 | 5 | Lista, búsqueda, filtros, paginación y detalle | Completado | `d081851` |
-| 6 | Alta/edición, validadores y foto | Pendiente | — |
+| 6 | Alta/edición, validadores y foto | Completado | — |
 | 7 | Archivar/restaurar | Pendiente | — |
 | 8 | Tests de integración y hardening | Pendiente | — |
 | 9 | Docker, despliegue y ZIP | Pendiente | — |
@@ -25,6 +25,8 @@
 - **Slice 4:** autorizado por Luis el **2026-12-11** y completado. La versión de token invalida las sesiones anteriores y “Cerrar todas las sesiones” se verificó en navegador. Commit: `bbb4315`.
 - **Slice 4 revisado:** aprobado manualmente por Luis el **2026-12-11**; autorizó continuar con el Slice 5.
 - **Slice 5:** implementado con esa autorización. Lista, búsqueda, filtros, paginación, detalle y foto autenticada verificados en navegador. Commit: `d081851`.
+- **Slice 5 revisado:** aprobado manualmente por Luis el **2026-12-11**; autorizó continuar con el Slice 6.
+- **Slice 6:** implementado con esa autorización. Alta de cliente/proveedor con foto, edición sin cambiar el tipo, validadores de documento/teléfono y errores de negocio verificados en navegador. Commit: pendiente de registrar.
 
 ## Slice 0 — Documentación
 
@@ -269,6 +271,55 @@ En el test de login, el valor de la cookie CSRF no es el mismo que el hidden inp
 
 - `d081851` — `feat: list, search and view contacts`.
 
+## Slice 6 — Alta y edición de contactos
+
+### Implementación
+
+- `ContactoForm`, `TelefonoForm` y `CorreoForm`:
+  - 10 filas de teléfono y 10 de correo; el servicio ignora las vacías.
+  - Validación de clase con `@DocumentoValido` y `@AtLeastOneContactMethod`.
+  - `@TelefonoPeruano` por fila; las filas vacías son válidas.
+- `DocumentoValidator` y `TelefonoValidator` replican las reglas de `docs/02` y normalizan antes de guardar.
+- `ContactoService.crear` y `editar`:
+  - normalizan nombres, documento, teléfonos y correos;
+  - rechazan documento duplicado y correo duplicado global, incluso contra archivados;
+  - exigen al menos un teléfono o un correo;
+  - la foto es obligatoria al crear y opcional al editar;
+  - la edición no cambia el tipo de contacto ni permite editar un archivado;
+  - si falla la persistencia, se borra la foto nueva subida.
+- `FotoStorageService`:
+  - valida tamaño (2 MB), content type, contenido real con `ImageIO` y dimensiones (200×200 a 4000×4000);
+  - re-codifica a JPEG con fondo blanco y nombre UUID;
+  - `resolver` bloquea path traversal; `eliminar` limpia la foto anterior al reemplazarla.
+- `MultipartConfig`: registra `MultipartFilter` antes de Spring Security para que el CSRF del formulario `multipart/form-data` esté disponible.
+- `ContactoController`: `GET/POST /contactos/nuevo`, `GET/POST /contactos/{id}/editar`, `BindingResult`, mensajes flash y captura de `ReglaNegocioException`.
+- `contactos/formulario.html`: secciones de identidad, contacto y perfil; selector de tipo solo al crear; foto actual al editar; errores por campo y globales.
+- `contactos-form.js`: muestra/oculta el perfil según el tipo y revela filas extra de teléfono/correo sin frameworks.
+- Lista y detalle: “Nuevo contacto” y “Editar” habilitados; mensajes de éxito y error.
+
+### Verificación
+
+- `.\mvnw.cmd test` → **20 tests, 0 failures, BUILD SUCCESS**.
+  - `ContactosApplicationTests`: 5 tests de seguridad/login/lista.
+  - `PersonaRepositoryTest`: 3 tests de persistencia y unicidad.
+  - `DocumentoValidatorTest`: 5 tests.
+  - `TelefonoValidatorTest`: 7 tests.
+- Navegador:
+  - formulario vacío → errores de nombres, apellidos, documento y medio de contacto;
+  - alta de cliente con foto JPG, teléfono y correo → detalle con foto 400×400 y flash “Contacto creado.”;
+  - edición: se agregó un fijo, se cambió el apellido y las preferencias → “Contacto actualizado.”;
+  - correo ya usado → “Ese correo ya está asignado a otro contacto.” sin perder los datos del formulario;
+  - la foto se re-codificó y el formulario envió `_csrf` con `multipart/form-data`.
+- Capturas:
+  - `docs/design/12-formulario-edicion.png`
+  - `docs/design/13-detalle-creado.png`
+  - `docs/design/14-lista-slice6.png`
+- App detenida; MySQL sigue corriendo. El contacto de prueba y su foto se eliminaron al terminar; la base quedó con los 6 contactos del seed (7 teléfonos, 6 correos, 6 fotos).
+
+### Commit
+
+- Pendiente de registrar.
+
 ## Próximo paso
 
-Slice 6: alta y edición de contactos, validadores de documento/teléfono/correo, subtipos y subida segura de foto.
+Slice 7: archivar y restaurar contactos, con bloqueo de edición para archivados y documento/correo que siguen ocupados.

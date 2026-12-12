@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head(${titulo})}"></head>
+<body>
+<header th:replace="~{fragments/layout :: navbar}"></header>
+
+<main class="container-xl page-shell">
+    <a class="back-link" th:if="${edicion}" th:href="@{/contactos/{id}(id=${contactoId})}">← Volver al contacto</a>
+    <a class="back-link" th:if="${!edicion}" th:href="@{/contactos}">← Volver a contactos</a>
+
+    <div class="page-header">
+        <div>
+            <p class="eyebrow">AGENDA</p>
+            <h1 th:text="${edicion} ? 'Editar contacto' : 'Nuevo contacto'">Nuevo contacto</h1>
+            <p class="page-subtitle">Los campos con * son obligatorios.</p>
+        </div>
+    </div>
+
+    <form class="contact-form" th:object="${form}" th:action="${accion}"
+          method="post" enctype="multipart/form-data" novalidate>
+
+        <div class="alert alert-danger" role="alert" th:if="${#fields.hasGlobalErrors()}">
+            <p th:each="error : ${#fields.globalErrors()}" th:text="${error}">Error</p>
+        </div>
+
+        <section class="form-section">
+            <div class="form-section-header">
+                <span class="section-number">01</span>
+                <h2>Identidad</h2>
+            </div>
+
+            <div class="form-grid">
+                <div class="field">
+                    <label for="tipoContacto">Tipo de contacto *</label>
+                    <select th:if="${!edicion}" th:field="*{tipoContacto}" id="tipoContacto">
+                        <option th:each="t : ${tiposContacto}" th:value="${t}" th:text="${t.etiqueta}">Cliente</option>
+                    </select>
+                    <div th:if="${edicion}">
+                        <input type="hidden" th:field="*{tipoContacto}">
+                        <p class="read-only-value" th:text="${form.tipoContacto.etiqueta}">Cliente</p>
+                    </div>
+                    <p class="field-error" th:if="${#fields.hasErrors('tipoContacto')}" th:errors="*{tipoContacto}"></p>
+                </div>
+
+                <div class="field">
+                    <label for="tipoDocumento">Tipo de documento *</label>
+                    <select th:field="*{tipoDocumento}" id="tipoDocumento">
+                        <option th:each="t : ${tiposDocumento}" th:value="${t}" th:text="${t.etiqueta}">DNI</option>
+                    </select>
+                    <p class="field-error" th:if="${#fields.hasErrors('tipoDocumento')}" th:errors="*{tipoDocumento}"></p>
+                </div>
+
+                <div class="field">
+                    <label for="nombres">Nombres *</label>
+                    <input id="nombres" type="text" th:field="*{nombres}" autocomplete="given-name">
+                    <p class="field-error" th:if="${#fields.hasErrors('nombres')}" th:errors="*{nombres}"></p>
+                </div>
+
+                <div class="field">
+                    <label for="apellidos">Apellidos *</label>
+                    <input id="apellidos" type="text" th:field="*{apellidos}" autocomplete="family-name">
+                    <p class="field-error" th:if="${#fields.hasErrors('apellidos')}" th:errors="*{apellidos}"></p>
+                </div>
+
+                <div class="field">
+                    <label for="numeroDocumento">Número de documento *</label>
+                    <input id="numeroDocumento" type="text" th:field="*{numeroDocumento}"
+                           autocomplete="off" placeholder="Ej. 01234567">
+                    <p class="field-error" th:if="${#fields.hasErrors('numeroDocumento')}" th:errors="*{numeroDocumento}"></p>
+                </div>
+
+                <div class="field">
+                    <label for="foto" th:text="${edicion} ? 'Reemplazar foto' : 'Foto *'">Foto *</label>
+                    <div class="photo-preview">
+                        <img th:if="${form.fotoActual != null}" class="avatar avatar-lg"
+                             th:src="@{/contactos/{id}/foto(id=${contactoId})}"
+                             alt="Foto actual del contacto">
+                        <div th:if="${form.fotoActual == null}" class="avatar avatar-lg photo-placeholder">
+                            Foto
+                        </div>
+                    </div>
+                    <input id="foto" type="file" name="foto" accept="image/jpeg,image/png">
+                    <p class="field-help">JPG o PNG, hasta 2 MB, mínimo 200×200.</p>
+                    <p class="field-error" th:if="${#fields.hasErrors('foto')}" th:errors="*{foto}"></p>
+                </div>
+            </div>
+        </section>
+
+        <section class="form-section">
+            <div class="form-section-header">
+                <span class="section-number">02</span>
+                <h2>Contacto</h2>
+            </div>
+            <p class="field-help">Al menos un teléfono o un correo.</p>
+
+            <div class="contact-block">
+                <h3>Teléfonos</h3>
+                <div id="telefonos">
+                    <div class="contact-row" th:each="telefono, i : *{telefonos}"
+                         th:classappend="${i.index == 0 or (telefono.numero != null and !telefono.numero.isBlank())} ? '' : 'extra-row'"
+                         th:attr="data-index=${i.index}">
+                        <select th:field="*{telefonos[__${i.index}__].tipo}" aria-label="Tipo de teléfono">
+                            <option th:each="t : ${tiposTelefono}" th:value="${t}" th:text="${t.etiqueta}">Celular</option>
+                        </select>
+                        <input type="tel" th:field="*{telefonos[__${i.index}__].numero}"
+                               placeholder="900 000 000" aria-label="Número de teléfono">
+                        <button type="button" class="icon-button" data-remove-row>Quitar</button>
+                        <p class="field-error"
+                           th:if="${#fields.hasErrors('telefonos[' + i.index + '].numero')}"
+                           th:errors="*{telefonos[__${i.index}__].numero}"></p>
+                    </div>
+                </div>
+                <button type="button" class="btn-ghost" data-add-phone>Agregar teléfono</button>
+            </div>
+
+            <div class="contact-block">
+                <h3>Correos</h3>
+                <div id="correos">
+                    <div class="contact-row contact-row-email" th:each="correo, i : *{correos}"
+                         th:classappend="${i.index == 0 or (correo.direccion != null and !correo.direccion.isBlank())} ? '' : 'extra-row'"
+                         th:attr="data-index=${i.index}">
+                        <input type="email" th:field="*{correos[__${i.index}__].direccion}"
+                               placeholder="correo@ejemplo.com" aria-label="Correo electrónico">
+                        <button type="button" class="icon-button" data-remove-row>Quitar</button>
+                        <p class="field-error"
+                           th:if="${#fields.hasErrors('correos[' + i.index + '].direccion')}"
+                           th:errors="*{correos[__${i.index}__].direccion}"></p>
+                    </div>
+                </div>
+                <button type="button" class="btn-ghost" data-add-email>Agregar correo</button>
+            </div>
+        </section>
+
+        <section class="form-section" id="perfil-cliente"
+                 th:hidden="${form.tipoContacto.name() != 'CLIENTE'}">
+            <div class="form-section-header">
+                <span class="section-number">03</span>
+                <h2>Perfil de cliente</h2>
+            </div>
+            <div class="field">
+                <label for="preferencias">Preferencias</label>
+                <textarea id="preferencias" rows="4" th:field="*{preferencias}"
+                          placeholder="Qué suele pedir o cómo prefiere que lo contacten."></textarea>
+                <p class="field-error" th:if="${#fields.hasErrors('preferencias')}" th:errors="*{preferencias}"></p>
+            </div>
+        </section>
+
+        <section class="form-section" id="perfil-proveedor"
+                 th:hidden="${form.tipoContacto.name() != 'PROVEEDOR'}">
+            <div class="form-section-header">
+                <span class="section-number">03</span>
+                <h2>Perfil de proveedor</h2>
+            </div>
+            <div class="form-grid">
+                <div class="field">
+                    <label for="empresa">Empresa o rubro</label>
+                    <input id="empresa" type="text" th:field="*{empresa}">
+                    <p class="field-error" th:if="${#fields.hasErrors('empresa')}" th:errors="*{empresa}"></p>
+                </div>
+                <div class="field field-wide">
+                    <label for="productosServicios">Productos y servicios</label>
+                    <textarea id="productosServicios" rows="3" th:field="*{productosServicios}"></textarea>
+                    <p class="field-error" th:if="${#fields.hasErrors('productosServicios')}" th:errors="*{productosServicios}"></p>
+                </div>
+            </div>
+        </section>
+
+        <div class="form-actions">
+            <button class="btn btn-primary" type="submit">Guardar contacto</button>
+            <a th:if="${edicion}" class="btn-ghost" th:href="@{/contactos/{id}(id=${contactoId})}">Cancelar</a>
+            <a th:if="${!edicion}" class="btn-ghost" th:href="@{/contactos}">Cancelar</a>
+        </div>
+    </form>
+</main>
+
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+<script th:src="@{/js/contactos-form.js}" defer></script>
+</body>
+</html>
