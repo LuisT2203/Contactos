@@ -56,8 +56,8 @@
 - `ContactosApplication.java` — clase principal.
 - `HomeController.java` — portada en `/`.
 - `SecurityConfig.java` — **temporal**: permite todo y deshabilita CSRF; se reemplaza en Slice 3.
-- `application.yml` — datasource, JPA `validate`, `schema.sql`, multipart, variables `CONTACTOS_*`.
-- `application-test.yml` — H2 en memoria, `create-drop`, seed apagado.
+- `application.properties` — datasource, JPA `validate`, `schema.sql`, multipart, variables `CONTACTOS_*`.
+- `application-test.properties` — H2 en memoria, `create-drop`, seed apagado.
 - `schema.sql` — tabla `usuario` inicial.
 - `docker-compose.yml` — MySQL 8.4 en `localhost:3308`.
 - `index.html` — portada editorial cálida.
