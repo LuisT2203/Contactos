@@ -1,6 +1,7 @@
 package com.terandigital.contactos.model;
 
 import java.time.LocalDateTime;
+import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -31,6 +32,9 @@ import jakarta.persistence.UniqueConstraint;
 @Inheritance(strategy = InheritanceType.JOINED)
 @DiscriminatorColumn(name = "tipo", discriminatorType = DiscriminatorType.STRING, length = 20)
 public abstract class Persona {
+
+    private static final DateTimeFormatter FORMATO_FECHA =
+            DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm");
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
@@ -207,5 +211,30 @@ public abstract class Persona {
 
     public String getNombreCompleto() {
         return (nombres == null ? "" : nombres) + " " + (apellidos == null ? "" : apellidos);
+    }
+
+    @Transient
+    public String getPreferenciasCliente() {
+        return this instanceof Cliente cliente ? cliente.getPreferencias() : null;
+    }
+
+    @Transient
+    public String getEmpresaProveedor() {
+        return this instanceof Proveedor proveedor ? proveedor.getEmpresa() : null;
+    }
+
+    @Transient
+    public String getProductosProveedor() {
+        return this instanceof Proveedor proveedor ? proveedor.getProductosServicios() : null;
+    }
+
+    @Transient
+    public String getCreadoEnTexto() {
+        return creadoEn == null ? "" : creadoEn.format(FORMATO_FECHA);
+    }
+
+    @Transient
+    public String getActualizadoEnTexto() {
+        return actualizadoEn == null ? "" : actualizadoEn.format(FORMATO_FECHA);
     }
 }

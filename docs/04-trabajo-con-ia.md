@@ -108,6 +108,10 @@ Se reemplazó el `SecurityConfig` temporal por una configuración stateless: JWT
 
 El autor autorizó el Slice 4. Se agregó el claim `ver` al JWT, el filtro compara la versión del token con `usuario.tokenVersion`, el login firma con la versión vigente y `POST /sesiones/cerrar-todas` incrementa la versión y limpia la cookie. El test `deberiaRechazarTokenViejoTrasCerrarTodasLasSesiones` confirma que el token viejo deja de autenticar y que un login nuevo funciona. Se verificó también en navegador: el botón “Cerrar todas las sesiones” redirige a `/login?sesionesCerradas`. Total: 7 tests pasando.
 
+### 16. Lectura de contactos (Slice 5)
+
+El autor revisó y aprobó el Slice 4 y autorizó el Slice 5. Se agregó la lista con búsqueda, filtros, paginación y detalle. La búsqueda usa `Specification` con subconsultas `EXISTS` para teléfono y correo, evitando duplicados por joins. Las colecciones se inicializan con `Hibernate.initialize` dentro de la transacción de solo lectura porque `open-in-view=false`. La foto se sirve por un controller autenticado con validación de path traversal. Se verificó en navegador: 6 contactos, búsqueda por nombre/teléfono/correo, filtro por tipo, archivados vacío y detalle con foto 400×400. Total: 8 tests pasando.
+
 ## Qué propuso el agente y qué se corrigió o descartó
 
 | Propuesta | Resultado |
@@ -183,6 +187,7 @@ mvn -q -DskipTests package
 10. Un correo compartido es un caso real, pero en esta app se decidió unique global; una casilla compartida se modela aparte.
 11. En Spring Security 6 el token CSRF del formulario es enmascarado; no coincide con el valor crudo de la cookie `XSRF-TOKEN`.
 12. La versión de token debe compararse en cada request; el cierre de todas las sesiones es una acción explícita, no un efecto del logout normal.
+13. Para buscar dentro de colecciones, `EXISTS` evita duplicados; con `open-in-view=false`, inicializar las colecciones en el servicio es obligatorio.
 
 ## Pendiente de completar durante la implementación
 

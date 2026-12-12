@@ -26,6 +26,7 @@ Este documento registra las decisiones que afectan el diseño, las alternativas 
 | D18 | Documento único por tipo | Aceptada |
 | D19 | Diseño de referencia con Stitch, implementación propia | Aceptada |
 | D20 | Correo único global | Aceptada |
+| D21 | Lectura con Specification y colecciones inicializadas | Aceptada |
 
 ## D01 — Monolito Spring Boot + Thymeleaf
 
@@ -284,6 +285,21 @@ Este documento registra las decisiones que afectan el diseño, las alternativas 
 
 **Consecuencias:** se elimina la ambigüedad y se refuerza la calidad del dato. Si el negocio necesita una casilla compartida, se modela como dato de la empresa o como lista de distribución, no como dos contactos con el mismo correo. La comparación es case-insensitive por normalización a minúsculas y collation `utf8mb4_unicode_ci`. La base rechaza duplicados; el servicio dará un mensaje amigable en Slice 6.
 
+## D21 — Lectura con Specification y colecciones inicializadas
+
+**Contexto:** la lista y el detalle necesitan teléfonos y correos; `open-in-view` está desactivado. La búsqueda debe cubrir campos de tablas hijas sin duplicar contactos.
+
+**Alternativas:**
+
+- `open-in-view=true`: simple, pero mantiene la sesión abierta durante la vista.
+- DTOs de lectura: eficiente, pero más mapeo para este alcance.
+- `@EntityGraph`: útil para el detalle, menos directo para búsquedas dinámicas.
+- `Specification` con `EXISTS` + inicializar colecciones en el servicio.
+
+**Decisión:** `Specification` con subconsultas `EXISTS` para teléfono/correo; `Hibernate.initialize` de las colecciones dentro de la transacción de solo lectura.
+
+**Consecuencias:** no hay filas duplicadas por joins ni `LazyInitializationException` en Thymeleaf. Se agregan algunas consultas por página; con más volumen convendría un DTO de lectura o `@EntityGraph`.
+
 ## Decisiones del programador y propuestas del agente
 
 | Tema | Quién lo propuso | Qué pasó |
@@ -297,6 +313,7 @@ Este documento registra las decisiones que afectan el diseño, las alternativas 
 | Campos de subtipo | Luis | Se aceptaron los tres campos mínimos; el agente frenó el catálogo/ERP. |
 | Documento único por tipo | Luis | El agente propuso un documento con tipo (DNI/CE/pasaporte/documento único) y unicidad por tipo; Luis lo aprobó. |
 | Correo único global | Luis | El autor cuestionó la casilla compartida; se cambió a unique global sobre `direccion`. |
+| Lectura de contactos | Agente | `Specification` + `EXISTS` + `Hibernate.initialize`; implementado y revisado en Slice 5. |
 | Borrado lógico | Luis | El agente explicó el costo en la unicidad del documento y propuso la versión simple; Luis la aprobó. |
 | Tests de integración | Luis | Se aceptaron 6 tests explicables. |
 | Diseño con Stitch | Luis | El agente propuso usarlo como referencia, no copiar el HTML, y documentarlo; Luis lo aprobó. |

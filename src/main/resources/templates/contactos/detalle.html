@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head(${titulo})}"></head>
+<body>
+<header th:replace="~{fragments/layout :: navbar}"></header>
+
+<main class="container-xl page-shell">
+    <a class="back-link" th:href="@{/contactos}">← Volver a contactos</a>
+
+    <div class="archived-banner" th:if="${contacto.archivado}">
+        Este contacto está archivado. Su documento y su correo siguen reservados.
+        La restauración llega en la próxima tanda.
+    </div>
+
+    <section class="detail-header">
+        <img class="avatar avatar-lg"
+             th:src="@{/contactos/{id}/foto(id=${contacto.id})}"
+             th:alt="${'Foto de ' + contacto.nombreCompleto}">
+        <div>
+            <p class="eyebrow" th:text="${contacto.tipoContacto.etiqueta}">Cliente</p>
+            <h1 th:text="${contacto.nombreCompleto}">Nombre</h1>
+            <div class="detail-meta">
+                <span class="badge"
+                      th:classappend="${contacto.tipoContacto.name() == 'CLIENTE'} ? 'badge-cliente' : 'badge-proveedor'"
+                      th:text="${contacto.tipoContacto.etiqueta}">Cliente</span>
+                <span class="badge badge-archivado" th:if="${contacto.archivado}">Archivado</span>
+                <span th:text="|${contacto.tipoDocumento.etiqueta} ${contacto.numeroDocumento}|">DNI 00000000</span>
+            </div>
+        </div>
+        <div class="detail-actions">
+            <span class="btn btn-primary disabled" aria-disabled="true"
+                  title="Disponible en la próxima tanda">Editar</span>
+            <span class="btn btn-ghost disabled" aria-disabled="true"
+                  title="Disponible en la próxima tanda"
+                  th:text="${contacto.archivado ? 'Restaurar' : 'Archivar'}">Archivar</span>
+        </div>
+    </section>
+
+    <div class="detail-grid">
+        <section class="detail-card">
+            <h2>Información</h2>
+            <dl class="info-list">
+                <dt>Documento</dt>
+                <dd th:text="|${contacto.tipoDocumento.etiqueta} ${contacto.numeroDocumento}|">DNI 00000000</dd>
+                <dt>Tipo</dt>
+                <dd th:text="${contacto.tipoContacto.etiqueta}">Cliente</dd>
+                <dt>Creado</dt>
+                <dd th:text="${contacto.creadoEnTexto}">01/01/2026 10:00</dd>
+                <dt>Actualizado</dt>
+                <dd th:text="${contacto.actualizadoEnTexto}">01/01/2026 10:00</dd>
+            </dl>
+        </section>
+
+        <div class="detail-column">
+            <section class="detail-card">
+                <h2>Teléfonos</h2>
+                <ul class="contact-list" th:if="${not #lists.isEmpty(contacto.telefonos)}">
+                    <li th:each="telefono : ${contacto.telefonos}">
+                        <span class="contact-type" th:text="${telefono.tipo.etiqueta}">Celular</span>
+                        <span th:text="${telefono.numero}">900000000</span>
+                    </li>
+                </ul>
+                <p class="detail-note" th:if="${#lists.isEmpty(contacto.telefonos)}">Sin teléfonos.</p>
+            </section>
+
+            <section class="detail-card">
+                <h2>Correos</h2>
+                <ul class="contact-list" th:if="${not #lists.isEmpty(contacto.correos)}">
+                    <li th:each="correo : ${contacto.correos}">
+                        <span th:text="${correo.direccion}">correo@demo.local</span>
+                    </li>
+                </ul>
+                <p class="detail-note" th:if="${#lists.isEmpty(contacto.correos)}">Sin correos.</p>
+            </section>
+
+            <section class="detail-card" th:if="${contacto.tipoContacto.name() == 'CLIENTE'}">
+                <h2>Perfil de cliente</h2>
+                <div class="profile-block">
+                    <h3>Preferencias</h3>
+                    <p th:text="${contacto.preferenciasCliente} ?: 'Sin datos.'">Sin datos.</p>
+                </div>
+            </section>
+
+            <section class="detail-card" th:if="${contacto.tipoContacto.name() == 'PROVEEDOR'}">
+                <h2>Perfil de proveedor</h2>
+                <div class="profile-block">
+                    <h3>Empresa</h3>
+                    <p th:text="${contacto.empresaProveedor} ?: 'Sin datos.'">Sin datos.</p>
+                </div>
+                <div class="profile-block">
+                    <h3>Productos y servicios</h3>
+                    <p th:text="${contacto.productosProveedor} ?: 'Sin datos.'">Sin datos.</p>
+                </div>
+            </section>
+        </div>
+    </div>
+
+    <p class="detail-note">La edición, el archivo y la foto se completan en las próximas tandas.</p>
+</main>
+
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+</body>
+</html>

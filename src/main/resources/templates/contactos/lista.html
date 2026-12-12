@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head(${titulo})}"></head>
+<body>
+<header th:replace="~{fragments/layout :: navbar}"></header>
+
+<main class="container-xl page-shell">
+    <div class="page-header">
+        <div>
+            <p class="eyebrow">AGENDA</p>
+            <h1 th:text="${archivados ? 'Archivados' : 'Contactos'}">Contactos</h1>
+            <p class="page-subtitle">
+                <span th:text="${contactos.totalElements}">0</span>
+                <span th:text="${contactos.totalElements == 1 ? 'contacto' : 'contactos'}">contactos</span>
+                <span th:if="${archivados}"> · El documento y el correo siguen reservados</span>
+            </p>
+        </div>
+        <div class="page-actions">
+            <span class="btn btn-primary disabled" aria-disabled="true"
+                  title="Disponible en la próxima tanda">Nuevo contacto</span>
+        </div>
+    </div>
+
+    <div class="toolbar">
+        <form class="search-form" th:action="@{/contactos}" method="get" role="search">
+            <input class="search-input" type="search" name="q" th:value="${q}"
+                   placeholder="Buscar por nombre, documento, teléfono o correo"
+                   aria-label="Buscar contactos">
+            <input type="hidden" name="tipo" th:value="${tipo}">
+            <input type="hidden" name="archivados" th:value="${archivados}">
+            <button class="btn btn-primary" type="submit">Buscar</button>
+        </form>
+
+        <div class="toolbar-right">
+            <nav class="chips" aria-label="Filtrar por tipo">
+                <a class="chip" th:classappend="${tipo == null} ? 'active' : ''"
+                   th:href="@{/contactos(q=${q}, archivados=${archivados})}">Todos</a>
+                <a class="chip" th:classappend="${tipo?.name() == 'CLIENTE'} ? 'active' : ''"
+                   th:href="@{/contactos(tipo='CLIENTE', q=${q}, archivados=${archivados})}">Clientes</a>
+                <a class="chip" th:classappend="${tipo?.name() == 'PROVEEDOR'} ? 'active' : ''"
+                   th:href="@{/contactos(tipo='PROVEEDOR', q=${q}, archivados=${archivados})}">Proveedores</a>
+            </nav>
+            <a class="toggle-link"
+               th:href="@{/contactos(q=${q}, tipo=${tipo}, archivados=${!archivados})}"
+               th:text="${archivados ? 'Ver activos' : 'Ver archivados'}">Ver archivados</a>
+        </div>
+    </div>
+
+    <div class="ledger-wrap" th:if="${not #lists.isEmpty(contactos.content)}">
+        <table class="ledger">
+            <caption class="visually-hidden">Listado de contactos</caption>
+            <thead>
+            <tr>
+                <th scope="col">Foto</th>
+                <th scope="col">Nombre y apellido</th>
+                <th scope="col">Documento</th>
+                <th scope="col">Tipo</th>
+                <th scope="col">Teléfono</th>
+                <th scope="col">Correo</th>
+                <th scope="col">Acciones</th>
+            </tr>
+            </thead>
+            <tbody>
+            <tr th:each="contacto : ${contactos.content}"
+                th:classappend="${contacto.archivado} ? 'row-archived' : ''">
+                <td>
+                    <img class="avatar avatar-sm"
+                         th:src="@{/contactos/{id}/foto(id=${contacto.id})}"
+                         th:alt="${'Foto de ' + contacto.nombreCompleto}"
+                         loading="lazy">
+                </td>
+                <td class="name-cell">
+                    <a th:href="@{/contactos/{id}(id=${contacto.id})}"
+                       th:text="${contacto.nombreCompleto}">Nombre</a>
+                    <span class="badge badge-archivado" th:if="${contacto.archivado}">Archivado</span>
+                </td>
+                <td class="doc-cell">
+                    <span th:text="${contacto.tipoDocumento.etiqueta}">DNI</span>
+                    <span th:text="${contacto.numeroDocumento}">00000000</span>
+                </td>
+                <td>
+                    <span class="badge"
+                          th:classappend="${contacto.tipoContacto.name() == 'CLIENTE'} ? 'badge-cliente' : 'badge-proveedor'"
+                          th:text="${contacto.tipoContacto.etiqueta}">Cliente</span>
+                </td>
+                <td th:text="${#lists.isEmpty(contacto.telefonos) ? '—' : contacto.telefonos[0].numero}">—</td>
+                <td th:text="${#lists.isEmpty(contacto.correos) ? '—' : contacto.correos[0].direccion}">—</td>
+                <td>
+                    <div class="actions">
+                        <a class="action-link" th:href="@{/contactos/{id}(id=${contacto.id})}">Ver</a>
+                        <span class="action-disabled" th:if="${!contacto.archivado}"
+                              title="Disponible en la próxima tanda">Editar</span>
+                        <span class="action-disabled" th:if="${!contacto.archivado}"
+                              title="Disponible en la próxima tanda">Archivar</span>
+                        <span class="action-disabled" th:if="${contacto.archivado}"
+                              title="Disponible en la próxima tanda">Restaurar</span>
+                    </div>
+                </td>
+            </tr>
+            </tbody>
+        </table>
+    </div>
+
+    <div class="empty-state" th:if="${#lists.isEmpty(contactos.content)}">
+        <p class="eyebrow">SIN RESULTADOS</p>
+        <h2 th:text="${q != null and !q.isBlank() ? 'No encontramos contactos' : (archivados ? 'No hay contactos archivados' : 'Todavía no hay contactos')}">
+            Todavía no hay contactos
+        </h2>
+        <p th:if="${q != null and !q.isBlank()}">Probá con otro nombre, documento, teléfono o correo.</p>
+        <p th:if="${q == null or q.isBlank()}"
+           th:text="${archivados ? 'Los contactos que archives van a aparecer acá.' : 'Cuando cargues el primero, va a aparecer acá.'}">
+            Cuando cargues el primero, va a aparecer acá.
+        </p>
+    </div>
+
+    <div class="pagination-bar" th:if="${contactos.totalPages > 1}">
+        <span>
+            Mostrando
+            <span th:text="${contactos.number * contactos.size + 1}">1</span>–
+            <span th:text="${contactos.number * contactos.size + contactos.numberOfElements}">10</span>
+            de <span th:text="${contactos.totalElements}">24</span>
+        </span>
+        <nav class="pagination" aria-label="Paginación">
+            <a class="page-link"
+               th:classappend="${!contactos.hasPrevious} ? 'disabled' : ''"
+               th:href="@{/contactos(page=${contactos.number - 1}, q=${q}, tipo=${tipo}, archivados=${archivados})}">Anterior</a>
+            <a th:each="n : ${#numbers.sequence(0, contactos.totalPages - 1)}"
+               class="page-link"
+               th:classappend="${n == contactos.number} ? 'active' : ''"
+               th:href="@{/contactos(page=${n}, q=${q}, tipo=${tipo}, archivados=${archivados})}"
+               th:text="${n + 1}">1</a>
+            <a class="page-link"
+               th:classappend="${!contactos.hasNext} ? 'disabled' : ''"
+               th:href="@{/contactos(page=${contactos.number + 1}, q=${q}, tipo=${tipo}, archivados=${archivados})}">Siguiente</a>
+        </nav>
+    </div>
+</main>
+
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+</body>
+</html>

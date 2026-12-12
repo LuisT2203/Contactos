@@ -78,6 +78,18 @@ class ContactosApplicationTests {
     }
 
     @Test
+    void deberiaMostrarListaDeContactos() throws Exception {
+        MvcResult login = iniciarSesion();
+        Cookie sesion = login.getResponse().getCookie("access_token");
+        assertThat(sesion).isNotNull();
+
+        mockMvc.perform(get("/contactos").cookie(sesion))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("Contactos")))
+                .andExpect(content().string(containsString("Todavía no hay contactos")));
+    }
+
+    @Test
     void deberiaRechazarTokenViejoTrasCerrarTodasLasSesiones() throws Exception {
         MvcResult login = iniciarSesion();
         Cookie sesionVieja = login.getResponse().getCookie("access_token");

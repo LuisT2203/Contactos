@@ -26,7 +26,7 @@ public class JwtLoginSuccessHandler extends SimpleUrlAuthenticationSuccessHandle
         this.jwtService = jwtService;
         this.cookieService = cookieService;
         this.usuarioRepository = usuarioRepository;
-        setDefaultTargetUrl("/");
+        setDefaultTargetUrl("/contactos");
     }
 
     @Override

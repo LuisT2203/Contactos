@@ -11,7 +11,7 @@
 | 2.1 | Correo único global | Completado | `23aef73` |
 | 3 | Login/logout con JWT en cookie y CSRF | Completado | `abaea1f` |
 | 4 | Revocación con versión de token | Completado | `bbb4315` |
-| 5 | Lista, búsqueda, filtros, paginación y detalle | Pendiente | — |
+| 5 | Lista, búsqueda, filtros, paginación y detalle | Completado | `feat: list, search and view contacts` |
 | 6 | Alta/edición, validadores y foto | Pendiente | — |
 | 7 | Archivar/restaurar | Pendiente | — |
 | 8 | Tests de integración y hardening | Pendiente | — |
@@ -23,6 +23,8 @@
 - **Slice 2:** revisado y aprobado manualmente por Luis el **2026-12-11**. Autorizó continuar con el Slice 3. En esa revisión se cuestionó la unicidad del correo y se aprobó el cambio a unique global (Slice 2.1).
 - **Slice 3:** implementado con esa autorización. Login y logout verificados en navegador; el `SecurityConfig` temporal fue reemplazado por JWT en cookie y CSRF. Commit: `abaea1f`.
 - **Slice 4:** autorizado por Luis el **2026-12-11** y completado. La versión de token invalida las sesiones anteriores y “Cerrar todas las sesiones” se verificó en navegador. Commit: `bbb4315`.
+- **Slice 4 revisado:** aprobado manualmente por Luis el **2026-12-11**; autorizó continuar con el Slice 5.
+- **Slice 5:** implementado con esa autorización. Lista, búsqueda, filtros, paginación, detalle y foto autenticada verificados en navegador.
 
 ## Slice 0 — Documentación
 
@@ -226,6 +228,47 @@ En el test de login, el valor de la cookie CSRF no es el mismo que el hidden inp
 
 - `bbb4315` — `feat: add token version revocation`.
 
+## Slice 5 — Lista, búsqueda y detalle
+
+### Implementación
+
+- `ContactoController`:
+  - `GET /contactos` con `q`, `tipo`, `archivados` y `page`.
+  - `GET /contactos/{id}` para el detalle.
+- `ContactoService` de solo lectura:
+  - `Specification` con subconsultas `EXISTS` para buscar por teléfono y correo sin duplicar filas.
+  - Filtros por tipo (`CLIENTE`/`PROVEEDOR`) y archivados.
+  - Paginación de 10, orden por apellidos y nombres.
+  - `Hibernate.initialize` de teléfonos y correos dentro de la transacción, porque `open-in-view=false`.
+- `FotoController`: sirve `/contactos/{id}/foto` solo a usuarios autenticados, valida path traversal y usa caché privada.
+- Fragments de layout (`head`, navbar, footer) y pantallas:
+  - `contactos/lista.html`: buscador, chips, toggle de archivados, tabla ledger, badges, acciones y paginación.
+  - `contactos/detalle.html`: foto, información, teléfonos, correos, perfil de cliente/proveedor y banner de archivado.
+- El login redirige a `/contactos`.
+- Editar/Archivar/Restaurar quedan deshabilitados con aviso hasta Slice 6/7.
+
+### Verificación
+
+- `.\mvnw.cmd test` → **8 tests, 0 failures, BUILD SUCCESS**.
+  - 5 tests de seguridad/login/lista (`ContactosApplicationTests`).
+  - 3 tests de repositorio (`PersonaRepositoryTest`).
+- Navegador con los 6 contactos del seed:
+  - lista con 6 contactos y fotos;
+  - búsqueda `maria` → 1;
+  - búsqueda por teléfono `900000004` → 1;
+  - búsqueda por correo `ana.salazar` → 1;
+  - filtro Proveedores → 3;
+  - archivados → 0 con estado vacío específico;
+  - detalle con foto 400×400 y datos completos.
+- Capturas:
+  - `docs/design/10-lista-contactos.png`
+  - `docs/design/11-detalle-contacto.png`
+- App detenida; MySQL sigue corriendo.
+
+### Commit
+
+- `feat: list, search and view contacts`.
+
 ## Próximo paso
 
-Slice 5: lista, búsqueda, filtros, paginación y detalle de contactos. Ya existe el modelo, el seed y la autenticación; falta la primera pantalla de gestión.
+Slice 6: alta y edición de contactos, validadores de documento/teléfono/correo, subtipos y subida segura de foto.

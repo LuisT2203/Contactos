@@ -1,0 +1,34 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org"
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head th:fragment="head(titulo)">
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title th:text="${titulo} + ' — Contactos'">Contactos</title>
+    <link rel="stylesheet" th:href="@{/webjars/bootstrap/5.3.3/css/bootstrap.min.css}">
+    <link rel="stylesheet" th:href="@{/css/app.css}">
+</head>
+<body>
+<header th:fragment="navbar" class="site-header">
+    <div class="container-xl header-inner">
+        <a class="wordmark" th:href="@{/contactos}">Contactos</a>
+        <div class="header-actions">
+            <span class="user-email" sec:authentication="name">usuario</span>
+            <form class="session-form" th:action="@{/sesiones/cerrar-todas}" method="post">
+                <button class="session-link" type="submit">Cerrar todas las sesiones</button>
+            </form>
+            <form class="logout-form" th:action="@{/logout}" method="post">
+                <button class="logout-link" type="submit">Salir</button>
+            </form>
+        </div>
+    </div>
+</header>
+
+<footer th:fragment="footer" class="site-footer">
+    <div class="container-xl footer-inner">
+        <span>Contactos · Gestión de clientes y proveedores</span>
+        <span>Ejercicio técnico · 2026</span>
+    </div>
+</footer>
+</body>
+</html>
