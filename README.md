@@ -4,7 +4,7 @@ Monolito web para que una pequeña empresa gestione sus clientes y proveedores, 
 
 **Demo:** pendiente de despliegue en `https://contactos.terandigital.com`.
 
-**Estado:** Slice 0 (documentación), Slice 0.5 (diseño con Stitch), Slice 1 (esqueleto Spring Boot + MySQL) y Slice 2 (dominio, esquema y seed) completados. Próximo: login con JWT en cookie y CSRF.
+**Estado:** Slice 0 (documentación), Slice 0.5 (diseño con Stitch), Slice 1 (esqueleto Spring Boot + MySQL), Slice 2 (dominio, esquema y seed) y Slice 3 (login JWT en cookie + CSRF) completados. Próximo: revocación de tokens y “Cerrar todas las sesiones”.
 
 ## Stack
 
@@ -131,16 +131,16 @@ Cambiar estas credenciales en cualquier despliegue real. El seed solo crea datos
 mvn test
 ```
 
-Los tests de integración cubren:
+Los tests actuales cubren:
 
-1. Documento duplicado (mismo tipo y número).
-2. Mismo número en tipos distintos (permitido).
-3. Teléfono inválido.
-4. Contacto sin teléfono ni correo.
-5. Acceso sin sesión.
-6. Token revocado por “Cerrar todas las sesiones”.
+1. Acceso a `/` sin sesión redirige al login.
+2. La página de login responde.
+3. Login válido con `admin@demo.local` y acceso al home con la cookie.
+4. Persistencia de un cliente con teléfono y correo.
+5. Documento duplicado rechazado.
+6. Correo duplicado global rechazado.
 
-Además, `PersonaRepositoryTest` cubre persistencia, documento duplicado y correo duplicado global.
+La suite de integración completa (incluida la revocación de tokens) se cierra en el Slice 8.
 
 ## Estructura
 

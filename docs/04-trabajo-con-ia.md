@@ -100,6 +100,10 @@ El autor revisó y aprobó manualmente el Slice 1 y autorizó continuar con el S
 
 El autor preguntó por qué dos contactos podían compartir un correo. El agente explicó el tradeoff: unique por persona permite casillas compartidas, pero unique global es más simple y evita ambigüedad. El autor confirmó **unique global**. Se cambió `@UniqueConstraint` a `direccion`, `schema.sql` a `uk_correo_direccion`, se agregó `CorreoRepository` y un test de duplicado global. También quedó documentado que el autor **supervisó y aprobó el Slice 2** y **autorizó el Slice 3**.
 
+### 14. Login con JWT en cookie y CSRF (Slice 3)
+
+Se reemplazó el `SecurityConfig` temporal por una configuración stateless: JWT en cookie `HttpOnly`, CSRF con `CookieCsrfTokenRepository`, CSP, login con `formLogin` y logout con limpieza de cookie. Se agregaron `JwtService`, `JwtCookieService`, `JwtAuthenticationFilter`, `JwtLoginSuccessHandler`, `UsuarioDetailsService` y la pantalla `login.html`. Se verificó login/logout real en navegador y 6 tests pasando. En el test de login apareció un detalle: el `_csrf` del formulario es un token enmascarado distinto del valor crudo de la cookie; se toma del HTML renderizado.
+
 ## Qué propuso el agente y qué se corrigió o descartó
 
 | Propuesta | Resultado |
@@ -173,6 +177,7 @@ mvn -q -DskipTests package
 8. Stitch sirve para explorar el diseño, no para copiar código: el HTML generado trae CDNs y markup que no se defiende.
 9. Las variables de entorno genéricas (`DB_PASSWORD`) pueden estar seteadas globalmente y pisar los defaults; prefijarlas con el nombre del proyecto evita sorpresas.
 10. Un correo compartido es un caso real, pero en esta app se decidió unique global; una casilla compartida se modela aparte.
+11. En Spring Security 6 el token CSRF del formulario es enmascarado; no coincide con el valor crudo de la cookie `XSRF-TOKEN`.
 
 ## Pendiente de completar durante la implementación
 

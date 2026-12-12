@@ -8,8 +8,8 @@
 | 0.5 | Referencia visual con Stitch, 5 screenshots y `docs/06` | Completado | `ae7773d` |
 | 1 | Esqueleto Spring Boot, MySQL, portada y test de contexto | Completado y aprobado | `872c406` |
 | 2 | Dominio, esquema completo y seed | Completado y aprobado | `b3f474f` + `6c71b64` |
-| 2.1 | Correo único global | Completado | `refactor: make email globally unique` |
-| 3 | Login/logout con JWT en cookie y CSRF | Autorizado / en curso | — |
+| 2.1 | Correo único global | Completado | `23aef73` |
+| 3 | Login/logout con JWT en cookie y CSRF | Completado | `feat: add JWT cookie authentication and CSRF` |
 | 4 | Revocación con versión de token | Pendiente | — |
 | 5 | Lista, búsqueda, filtros, paginación y detalle | Pendiente | — |
 | 6 | Alta/edición, validadores y foto | Pendiente | — |
@@ -21,6 +21,7 @@
 
 - **Slice 1:** revisado y aprobado manualmente por Luis el **2026-12-11**. Autorizó continuar con el Slice 2. Commit verificado: `872c406`.
 - **Slice 2:** revisado y aprobado manualmente por Luis el **2026-12-11**. Autorizó continuar con el Slice 3. En esa revisión se cuestionó la unicidad del correo y se aprobó el cambio a unique global (Slice 2.1).
+- **Slice 3:** implementado con esa autorización. Login y logout verificados en navegador; el `SecurityConfig` temporal fue reemplazado por JWT en cookie y CSRF.
 
 ## Slice 0 — Documentación
 
@@ -157,6 +158,44 @@
 - Verificación: 6 personas, 6 correos, 6 avatares, app HTTP 200.
 - Consecuencia: si el negocio necesita una casilla compartida, se modela como dato de la empresa o lista de distribución, no como dos contactos con el mismo correo.
 
+## Slice 3 — Login con JWT en cookie y CSRF
+
+### Implementación
+
+- `SecurityConfig`: reemplaza la configuración temporal por:
+  - sesiones `STATELESS`;
+  - JWT en cookie `access_token` (`HttpOnly`, `SameSite=Lax`, 7 días, `Secure` según perfil);
+  - CSRF con `CookieCsrfTokenRepository` (`XSRF-TOKEN`) y hidden input de Thymeleaf;
+  - rutas públicas: `/login`, `/css/**`, `/js/**`, `/webjars/**`, `/error`, `/favicon.ico`;
+  - todo lo demás autenticado;
+  - CSP, `X-Frame-Options: DENY` y `Referrer-Policy`.
+- `JwtService`: HS256 con `CONTACTOS_JWT_SECRET` (base64 de 32+ bytes), expiración 7 días y ventana de renovación.
+- `JwtCookieService`: crea, extrae y limpia la cookie.
+- `JwtAuthenticationFilter`: lee la cookie, valida el token, carga el usuario y renueva la cookie si está cerca de expirar.
+- `JwtLoginSuccessHandler`: genera el token al iniciar sesión y setea la cookie.
+- `UsuarioDetailsService`: carga el usuario por email desde `UsuarioRepository`.
+- `LoginController` + `login.html`: pantalla editorial cálida con email/contraseña, error genérico, aviso de logout y credenciales demo.
+- `index.html`: muestra el email autenticado y el botón “Salir” (POST con CSRF).
+- `PasswordEncoder`: BCrypt strength 12.
+
+### Verificación
+
+- `.\mvnw.cmd test` → **6 tests, 0 failures, BUILD SUCCESS**.
+  - 3 tests de contexto/login (`ContactosApplicationTests`).
+  - 3 tests de repositorio (`PersonaRepositoryTest`).
+- Login real en navegador con `admin@demo.local` / `Admin123!` → redirige a `/` y muestra el email.
+- Logout real → vuelve a `/login?logout` con “Sesión cerrada.”.
+- Cookie `access_token` `HttpOnly` y `SameSite=Lax`.
+- CSRF: formulario de login con hidden `_csrf`; POST sin token rechazado.
+- Capturas:
+  - `docs/design/07-login-slice3.png`
+  - `docs/design/08-home-slice3.png`
+- La app quedó detenida; MySQL sigue corriendo.
+
+### Incidente
+
+En el test de login, el valor de la cookie CSRF no es el mismo que el hidden input: Spring Security usa un token enmascarado en el formulario. El test toma el `_csrf` del HTML renderizado y la cookie `XSRF-TOKEN`; con eso el POST pasa.
+
 ## Próximo paso
 
-Slice 3: reemplazar `SecurityConfig` por JWT en cookie `HttpOnly`, CSRF, login/logout y rutas protegidas. El usuario demo ya existe en `data.sql`.
+Slice 4: revocación con `usuario.token_version`, claim `ver`, chequeo en el filtro y botón “Cerrar todas las sesiones”. El login actual ya incluye la base para agregarlo sin rehacer la autenticación.

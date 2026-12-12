@@ -1,5 +1,6 @@
 <!DOCTYPE html>
-<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<html lang="es" xmlns:th="http://www.thymeleaf.org"
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -11,7 +12,12 @@
 <header class="site-header">
     <div class="container-xl header-inner">
         <a class="wordmark" th:href="@{/}">Contactos</a>
-        <span class="status-pill">Base en construcción</span>
+        <div class="header-actions">
+            <span class="user-email" sec:authentication="name">usuario</span>
+            <form class="logout-form" th:action="@{/logout}" method="post">
+                <button class="logout-link" type="submit">Salir</button>
+            </form>
+        </div>
     </div>
 </header>
 
@@ -25,7 +31,7 @@
         </p>
         <div class="hero-actions">
             <a class="btn btn-primary" href="#estado">Ver estado del proyecto</a>
-            <span class="hero-note">Login, CRUD y foto en las próximas tandas.</span>
+            <span class="hero-note">Login listo; el CRUD de contactos viene en la próxima tanda.</span>
         </div>
     </section>
 
@@ -47,8 +53,8 @@
             </article>
             <article class="status-card">
                 <span class="status-number">03</span>
-                <h3>Próximo</h3>
-                <p>Modelo de dominio, esquema MySQL y login con JWT en cookie.</p>
+                <h3>Login listo</h3>
+                <p>JWT en cookie HttpOnly, CSRF y cierre de sesión.</p>
             </article>
         </div>
     </section>
