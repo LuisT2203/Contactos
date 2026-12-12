@@ -14,6 +14,9 @@
         <a class="wordmark" th:href="@{/}">Contactos</a>
         <div class="header-actions">
             <span class="user-email" sec:authentication="name">usuario</span>
+            <form class="session-form" th:action="@{/sesiones/cerrar-todas}" method="post">
+                <button class="session-link" type="submit">Cerrar todas las sesiones</button>
+            </form>
             <form class="logout-form" th:action="@{/logout}" method="post">
                 <button class="logout-link" type="submit">Salir</button>
             </form>

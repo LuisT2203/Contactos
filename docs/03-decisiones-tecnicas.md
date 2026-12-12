@@ -115,6 +115,8 @@ Este documento registra las decisiones que afectan el diseño, las alternativas 
 
 **Consecuencias:** se puede invalidar todo de una vez y el patrón es fácil de explicar. El costo es una consulta a la base por request para leer la versión; para este volumen es aceptable. No hay refresh token en este proyecto; el token de acceso dura 7 días con renovación deslizante.
 
+**Implementado en Slice 4:** claim `ver`, comparación en `JwtAuthenticationFilter`, firma con la versión vigente en el login y `POST /sesiones/cerrar-todas` con botón en el home.
+
 ## D08 — BCrypt strength 12
 
 **Contexto:** las contraseñas nunca se guardan en texto plano ni con un hash rápido.

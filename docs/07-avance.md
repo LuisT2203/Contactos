@@ -10,7 +10,7 @@
 | 2 | Dominio, esquema completo y seed | Completado y aprobado | `b3f474f` + `6c71b64` |
 | 2.1 | Correo único global | Completado | `23aef73` |
 | 3 | Login/logout con JWT en cookie y CSRF | Completado | `abaea1f` |
-| 4 | Revocación con versión de token | Pendiente | — |
+| 4 | Revocación con versión de token | Completado | `feat: add token version revocation` |
 | 5 | Lista, búsqueda, filtros, paginación y detalle | Pendiente | — |
 | 6 | Alta/edición, validadores y foto | Pendiente | — |
 | 7 | Archivar/restaurar | Pendiente | — |
@@ -22,6 +22,7 @@
 - **Slice 1:** revisado y aprobado manualmente por Luis el **2026-12-11**. Autorizó continuar con el Slice 2. Commit verificado: `872c406`.
 - **Slice 2:** revisado y aprobado manualmente por Luis el **2026-12-11**. Autorizó continuar con el Slice 3. En esa revisión se cuestionó la unicidad del correo y se aprobó el cambio a unique global (Slice 2.1).
 - **Slice 3:** implementado con esa autorización. Login y logout verificados en navegador; el `SecurityConfig` temporal fue reemplazado por JWT en cookie y CSRF. Commit: `abaea1f`.
+- **Slice 4:** autorizado por Luis el **2026-12-11** y completado. La versión de token invalida las sesiones anteriores y “Cerrar todas las sesiones” se verificó en navegador.
 
 ## Slice 0 — Documentación
 
@@ -196,6 +197,35 @@
 
 En el test de login, el valor de la cookie CSRF no es el mismo que el hidden input: Spring Security usa un token enmascarado en el formulario. El test toma el `_csrf` del HTML renderizado y la cookie `XSRF-TOKEN`; con eso el POST pasa.
 
+## Slice 4 — Revocación con versión de token
+
+### Implementación
+
+- `JwtService.generarToken(email, version)` incluye el claim `ver`.
+- `JwtService.esValido(token, userDetails, version)` compara el claim con la versión actual.
+- `JwtLoginSuccessHandler` carga el usuario y firma el token con su `tokenVersion`.
+- `JwtAuthenticationFilter` carga el usuario, compara la versión y renueva la cookie con la versión vigente.
+- `SesionController` expone `POST /sesiones/cerrar-todas`:
+  - incrementa `tokenVersion`;
+  - guarda el usuario;
+  - limpia la cookie;
+  - redirige a `/login?sesionesCerradas`.
+- `index.html` agrega el botón “Cerrar todas las sesiones” con POST y CSRF.
+- `login.html` muestra “Cerraste todas las sesiones. Volvé a entrar.”.
+
+### Verificación
+
+- `.\mvnw.cmd test` → **7 tests, 0 failures, BUILD SUCCESS**.
+- Test nuevo: `deberiaRechazarTokenViejoTrasCerrarTodasLasSesiones`.
+  - Login, cierre de todas las sesiones, token viejo rechazado y login nuevo válido.
+- Verificación real en navegador: login → “Cerrar todas las sesiones” → `/login?sesionesCerradas`.
+- Captura: `docs/design/09-cierre-sesiones.png`.
+- La app quedó detenida; MySQL sigue corriendo.
+
+### Commit
+
+- `feat: add token version revocation`.
+
 ## Próximo paso
 
-Slice 4: revocación con `usuario.token_version`, claim `ver`, chequeo en el filtro y botón “Cerrar todas las sesiones”. El login actual ya incluye la base para agregarlo sin rehacer la autenticación.
+Slice 5: lista, búsqueda, filtros, paginación y detalle de contactos. Ya existe el modelo, el seed y la autenticación; falta la primera pantalla de gestión.

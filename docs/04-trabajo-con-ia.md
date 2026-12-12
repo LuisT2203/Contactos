@@ -104,6 +104,10 @@ El autor preguntó por qué dos contactos podían compartir un correo. El agente
 
 Se reemplazó el `SecurityConfig` temporal por una configuración stateless: JWT en cookie `HttpOnly`, CSRF con `CookieCsrfTokenRepository`, CSP, login con `formLogin` y logout con limpieza de cookie. Se agregaron `JwtService`, `JwtCookieService`, `JwtAuthenticationFilter`, `JwtLoginSuccessHandler`, `UsuarioDetailsService` y la pantalla `login.html`. Se verificó login/logout real en navegador y 6 tests pasando. En el test de login apareció un detalle: el `_csrf` del formulario es un token enmascarado distinto del valor crudo de la cookie; se toma del HTML renderizado.
 
+### 15. Revocación con versión de token (Slice 4)
+
+El autor autorizó el Slice 4. Se agregó el claim `ver` al JWT, el filtro compara la versión del token con `usuario.tokenVersion`, el login firma con la versión vigente y `POST /sesiones/cerrar-todas` incrementa la versión y limpia la cookie. El test `deberiaRechazarTokenViejoTrasCerrarTodasLasSesiones` confirma que el token viejo deja de autenticar y que un login nuevo funciona. Se verificó también en navegador: el botón “Cerrar todas las sesiones” redirige a `/login?sesionesCerradas`. Total: 7 tests pasando.
+
 ## Qué propuso el agente y qué se corrigió o descartó
 
 | Propuesta | Resultado |
@@ -178,6 +182,7 @@ mvn -q -DskipTests package
 9. Las variables de entorno genéricas (`DB_PASSWORD`) pueden estar seteadas globalmente y pisar los defaults; prefijarlas con el nombre del proyecto evita sorpresas.
 10. Un correo compartido es un caso real, pero en esta app se decidió unique global; una casilla compartida se modela aparte.
 11. En Spring Security 6 el token CSRF del formulario es enmascarado; no coincide con el valor crudo de la cookie `XSRF-TOKEN`.
+12. La versión de token debe compararse en cada request; el cierre de todas las sesiones es una acción explícita, no un efecto del logout normal.
 
 ## Pendiente de completar durante la implementación
 

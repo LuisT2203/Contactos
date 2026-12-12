@@ -5,9 +5,13 @@ import java.io.IOException;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.core.userdetails.UserDetails;
+import org.springframework.security.core.userdetails.UsernameNotFoundException;
 import org.springframework.security.web.authentication.WebAuthenticationDetailsSource;
 import org.springframework.stereotype.Component;
 import org.springframework.web.filter.OncePerRequestFilter;
+
+import com.terandigital.contactos.model.Usuario;
+import com.terandigital.contactos.repository.UsuarioRepository;
 
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
@@ -20,12 +24,14 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
     private final JwtService jwtService;
     private final JwtCookieService cookieService;
     private final UsuarioDetailsService usuarioDetailsService;
+    private final UsuarioRepository usuarioRepository;
 
     public JwtAuthenticationFilter(JwtService jwtService, JwtCookieService cookieService,
-            UsuarioDetailsService usuarioDetailsService) {
+            UsuarioDetailsService usuarioDetailsService, UsuarioRepository usuarioRepository) {
         this.jwtService = jwtService;
         this.cookieService = cookieService;
         this.usuarioDetailsService = usuarioDetailsService;
+        this.usuarioRepository = usuarioRepository;
     }
 
     @Override
@@ -46,7 +52,9 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
             try {
                 String email = jwtService.extraerEmail(token);
                 UserDetails userDetails = usuarioDetailsService.loadUserByUsername(email);
-                if (jwtService.esValido(token, userDetails)) {
+                Usuario usuario = usuarioRepository.findByEmailIgnoreCase(email)
+                        .orElseThrow(() -> new UsernameNotFoundException("Usuario no encontrado"));
+                if (jwtService.esValido(token, userDetails, usuario.getTokenVersion())) {
                     UsernamePasswordAuthenticationToken authentication =
                             new UsernamePasswordAuthenticationToken(
                                     userDetails, null, userDetails.getAuthorities());
@@ -55,7 +63,8 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
                     SecurityContextHolder.getContext().setAuthentication(authentication);
 
                     if (jwtService.convieneRenovar(token)) {
-                        cookieService.agregar(response, jwtService.generarToken(email));
+                        cookieService.agregar(response,
+                                jwtService.generarToken(email, usuario.getTokenVersion()));
                     }
                 }
             } catch (Exception e) {

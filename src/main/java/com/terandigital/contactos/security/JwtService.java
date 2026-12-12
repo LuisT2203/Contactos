@@ -46,10 +46,11 @@ public class JwtService {
         }
     }
 
-    public String generarToken(String email) {
+    public String generarToken(String email, int version) {
         Instant ahora = Instant.now();
         return Jwts.builder()
                 .subject(email)
+                .claim("ver", version)
                 .issuedAt(Date.from(ahora))
                 .expiration(Date.from(ahora.plus(VALIDEZ)))
                 .signWith(clave)
@@ -60,10 +61,13 @@ public class JwtService {
         return parsear(token).getSubject();
     }
 
-    public boolean esValido(String token, UserDetails userDetails) {
+    public boolean esValido(String token, UserDetails userDetails, int version) {
         try {
             Claims claims = parsear(token);
+            Integer versionToken = claims.get("ver", Integer.class);
             return claims.getSubject().equalsIgnoreCase(userDetails.getUsername())
+                    && versionToken != null
+                    && versionToken == version
                     && claims.getExpiration().after(new Date());
         } catch (Exception e) {
             return false;

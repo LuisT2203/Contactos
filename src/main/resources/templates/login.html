@@ -34,6 +34,9 @@
             <div class="alert alert-success" role="alert" th:if="${param.logout}">
                 Sesión cerrada.
             </div>
+            <div class="alert alert-info" role="alert" th:if="${param.sesionesCerradas}">
+                Cerraste todas las sesiones. Volvé a entrar.
+            </div>
 
             <form class="login-form" th:action="@{/login}" method="post">
                 <div class="field">
